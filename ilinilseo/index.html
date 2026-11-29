@@ -165,6 +165,15 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 .set-sec{margin-top:26px;padding-top:4px}
 .set-sec h3{font-family:var(--serif);font-size:16px;font-weight:600;margin:0 0 4px}
 .wide-only{display:none}
+.chest{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.drawer{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--page);border:0.5px solid var(--rule);border-radius:10px;padding:16px 16px 16px 14px}
+.drawer .dn{font-family:var(--serif);font-size:13px;color:var(--pencil);min-width:14px;text-align:center;font-variant-numeric:tabular-nums}
+.drawer .dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.drawer b{font-family:var(--serif);font-weight:500;font-size:16px;line-height:1.5}
+.drawer .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .handle{flex:none;width:26px;height:7px;border:1px solid var(--ink-2);border-radius:4px}
+.drawer.loose{background:transparent;border-style:dashed}
+.dtitle{font-family:var(--serif);font-size:20px;font-weight:600;margin:10px 0 8px;line-height:1.5}
 
 @media (min-width:700px){
   .app{max-width:1280px;display:grid;grid-template-columns:84px minmax(300px,400px) minmax(0,1fr);grid-template-rows:100%}
@@ -231,14 +240,17 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTi
 
 /* ---------- state ---------- */
 // 조각마다 owner/visibility를 둔다: 지금은 이 기기 전용(owner null, private), 나중에 공유 기능을 붙일 자리.
-function frag0(o){return Object.assign({owner:null,visibility:'private',notes:[],tags:[],posted:[],photo:null,weather:'',mood:'',place:''},o)}
+// drawers: 사용자가 만든 서랍(분류) id 목록. 한 조각이 여러 서랍에 들어갈 수 있다.
+function frag0(o){return Object.assign({owner:null,visibility:'private',notes:[],tags:[],posted:[],photo:null,weather:'',mood:'',place:'',drawers:[]},o)}
 function seed(){
-  return {v:1,sample:true,lastBackup:null,fragments:[
-    frag0({id:'s2',type:'scene',text:'철사를 따라 천천히 몸을 튼 나무. 자라는 걸 본 적은 없는데, 늘 조금씩 달라져 있다.',place:'집, 현관 옆',date:ago(0,9,40),weather:'흐림',mood:'고요',tags:['식물','속도'],plate:'leaf'}),
-    frag0({id:'s1',type:'quote',text:'우연이 스며들 수 있는 빈 공간을 남겨두는 것',book:{title:'일인일서',author:'',page:'71'},place:'집, 창가 의자',date:ago(2,15,12),weather:'맑음',tags:['여백','우연'],notes:[{date:ago(1,22,5),text:'빽빽하게 채우지 않기.'}]}),
-    frag0({id:'s3',type:'quote',text:'모든 독자는 미래의 저자다',book:{title:'일인일서',author:'',page:'표지'},place:'동네 서점',date:ago(3,19,5),weather:'맑음',tags:['쓰기']}),
-    frag0({id:'s4',type:'thought',text:'오늘 밑줄 하나가 언젠가 첫 문장이 될지도 모른다.',place:'출근길 지하철',date:ago(5,8,21),weather:'비',mood:'설렘',tags:['쓰기']}),
-    frag0({id:'s7',type:'quote',text:'죽는 날까지 하늘을 우러러\n한 점 부끄럼이 없기를',book:{title:'하늘과 바람과 별과 시',author:'윤동주',page:''},place:'도서관 3층',date:ago(21,14,2),weather:'맑음',tags:['시']}),
+  return {v:1,sample:true,lastBackup:null,drawers:[
+    {id:'sd1',name:'삶의 기본 자세'},{id:'sd2',name:'성공을 위해서'},{id:'sd3',name:'자녀들에게 전해주고 싶은 이야기'}
+  ],fragments:[
+    frag0({id:'s2',type:'scene',text:'철사를 따라 천천히 몸을 튼 나무. 자라는 걸 본 적은 없는데, 늘 조금씩 달라져 있다.',place:'집, 현관 옆',date:ago(0,9,40),weather:'흐림',mood:'고요',tags:['식물','속도'],plate:'leaf',drawers:['sd1']}),
+    frag0({id:'s1',type:'quote',text:'우연이 스며들 수 있는 빈 공간을 남겨두는 것',book:{title:'일인일서',author:'',page:'71'},place:'집, 창가 의자',date:ago(2,15,12),weather:'맑음',tags:['여백','우연'],notes:[{date:ago(1,22,5),text:'빽빽하게 채우지 않기.'}],drawers:['sd1','sd3']}),
+    frag0({id:'s3',type:'quote',text:'모든 독자는 미래의 저자다',book:{title:'일인일서',author:'',page:'표지'},place:'동네 서점',date:ago(3,19,5),weather:'맑음',tags:['쓰기'],drawers:['sd2']}),
+    frag0({id:'s4',type:'thought',text:'오늘 밑줄 하나가 언젠가 첫 문장이 될지도 모른다.',place:'출근길 지하철',date:ago(5,8,21),weather:'비',mood:'설렘',tags:['쓰기'],drawers:['sd2']}),
+    frag0({id:'s7',type:'quote',text:'죽는 날까지 하늘을 우러러\n한 점 부끄럼이 없기를',book:{title:'하늘과 바람과 별과 시',author:'윤동주',page:''},place:'도서관 3층',date:ago(21,14,2),weather:'맑음',tags:['시'],drawers:['sd1','sd3']}),
     frag0({id:'s6',type:'scene',text:'해보다 수평선이 먼저 밝아졌다. 바람이 차서 손이 곱았다.',place:'제주, 성산',date:ago(57,6,48),weather:'바람',tags:['여행','바다'],plate:'sea',posted:[ago(55,21,0)]}),
     frag0({id:'s5',type:'scene',text:'골목 끝에서 노란 트램이 기울어진 채 올라왔다. 다들 멈춰 서서 사진을 찍었다.',place:'리스본, 알파마',date:lastYear(16,30),weather:'맑음',tags:['여행','리스본'],plate:'clay'})
   ],books:[
@@ -248,14 +260,16 @@ function seed(){
     ]}
   ]};
 }
-function fresh(){return {v:1,sample:false,lastBackup:null,fragments:[],books:[]}}
+function fresh(){return {v:1,sample:false,lastBackup:null,drawers:[],fragments:[],books:[]}}
+// 서랍 기능 이전에 저장된 데이터·백업에 빈 서랍 목록을 채워 넣음
+function migrate(o){if(!Array.isArray(o.drawers))o.drawers=[];o.fragments.forEach(f=>{if(!Array.isArray(f.drawers))f.drawers=[]});return o}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&Array.isArray(o.fragments))return o}}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('이 기기에 저장하지 못했어요. 백업을 내보내 두세요.');return false}}
 // 예전 버전에서 넣었을 수 있는 Claude API 키는 더 쓰지 않으므로 지운다
 try{localStorage.removeItem('il-api-key')}catch(e){}
 
-let S=load()||seed();
-const ui={tab:'home',dview:'time',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null};
+let S=migrate(load()||seed());
+const ui={tab:'home',dview:'drawers',drawer:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null};
 const frag=id=>S.fragments.find(f=>f.id===id);
 
 /* ---------- photos (IndexedDB) ---------- */
@@ -313,9 +327,39 @@ function viewHome(){
   <div class="list">${recent.map(f=>fragRow(f)).join('')||'<p class="meta">아직 주운 조각이 없어요. 아래 + 버튼으로 첫 조각을 주워 보세요.</p>'}</div>`;
 }
 function groupBy(list,keyFn){const m=new Map();list.forEach(f=>{const k=keyFn(f);if(!m.has(k))m.set(k,[]);m.get(k).push(f)});return m}
+const NONE='__none';
+const SUGGEST=['삶의 기본 자세','성공을 위해서','자녀들에게 전해주고 싶은 이야기','여행에서 배운 것','다시 읽고 싶은 문장'];
+const drawerOf=id=>S.drawers.find(d=>d.id===id);
+const inDrawer=(id)=>[...S.fragments].filter(f=>id===NONE?!f.drawers.length:f.drawers.includes(id)).sort(byNew);
+function drawerChips(f,act){
+  return S.drawers.map(d=>`<button class="chip" data-act="${act}" data-d="${esc(d.id)}"${f?` data-id="${esc(f.id)}"`:''} aria-pressed="${(f?f.drawers:ui.draft.drawers).includes(d.id)}">${esc(d.name)}</button>`).join('');
+}
+function drawerHome(){
+  const rows=S.drawers.map((d,i)=>{const l=inDrawer(d.id);
+    return `<button class="drawer" data-act="drawer-open" data-d="${esc(d.id)}"><span class="dn">${i+1}</span><span class="dbody"><b>${esc(d.name)}</b><span class="meta">${l.length?`조각 ${l.length} · ${esc(trunc(l[0].text.replace(/\n/g,' '),28))}`:'아직 비어 있어요'}</span></span><span class="handle" aria-hidden="true"></span></button>`}).join('');
+  const loose=inDrawer(NONE);
+  const sugg=SUGGEST.filter(s=>!S.drawers.some(d=>d.name===s));
+  return `<div class="chest">${rows}
+    ${loose.length?`<button class="drawer loose" data-act="drawer-open" data-d="${NONE}"><span class="dn">·</span><span class="dbody"><b>아직 서랍에 넣지 않은 조각</b><span class="meta">조각 ${loose.length}</span></span><span class="handle" aria-hidden="true"></span></button>`:''}</div>
+    ${S.drawers.length?'':`<p class="hint" style="margin-top:4px">주운 조각을 주제별 서랍에 나눠 담아 보세요. 한 조각을 여러 서랍에 넣을 수도 있어요.</p>`}
+    <label class="field" style="margin-top:22px"><span>새 서랍 만들기</span><input type="text" id="new-drawer" placeholder="예: 삶의 기본 자세"></label>
+    <p class="err" id="new-drawer-err" hidden></p>
+    <div class="row" style="margin-top:10px"><button class="btn small" data-act="drawer-new">만들기</button></div>
+    ${sugg.length?`<p class="hint" style="margin-top:14px">이런 서랍은 어때요?</p><div class="chips" style="margin-top:6px">${sugg.map(s=>`<button class="chip" data-act="drawer-suggest" data-v="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>`:''}`;
+}
+function drawerInside(id){
+  const d=drawerOf(id);const l=inDrawer(id);const idx=S.drawers.indexOf(d);
+  const head=id===NONE?`<h2 class="dtitle">아직 서랍에 넣지 않은 조각</h2><p class="hint">조각을 눌러 상세에서 서랍을 골라 주세요.</p>`
+    :ui.drawerEdit===id?`<label class="field" style="margin-top:6px"><span>서랍 이름</span><input type="text" id="drawer-name" value="${esc(d.name)}"></label><p class="err" id="drawer-name-err" hidden></p><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="drawer-rename">저장</button><button class="btn small" data-act="drawer-rename-cancel">취소</button></div>`
+    :`<h2 class="dtitle">${esc(d.name)}</h2><div class="row" style="gap:14px"><button class="link" data-act="drawer-edit">이름 바꾸기</button>${idx>0?`<button class="link" data-act="drawer-up">앞으로 옮기기</button>`:''}${ui.drawerDelAsk?`<span class="meta">서랍을 지울까요? 조각은 남아요.</span><button class="btn small danger" data-act="drawer-del">지우기</button><button class="btn small" data-act="drawer-del-no">취소</button>`:`<button class="link" data-act="drawer-del-ask">서랍 지우기</button>`}</div>`;
+  return `${head}<div class="list" style="margin-top:18px">${l.map(f=>fragRow(f)).join('')||`<div class="empty" style="padding:40px 10px"><span class="ring"></span>아직 비어 있어요.<br>조각 상세에서 이 서랍을 고르면 여기에 담겨요.</div>`}</div>`;
+}
 function viewDrawer(){
   const v=ui.dview;const all=[...S.fragments].sort(byNew);let body='';
-  if(!all.length)body=`<div class="empty"><span class="ring"></span>서랍이 비어 있어요.<br>+ 버튼으로 첫 조각을 주워 보세요.</div>`;
+  if(ui.drawer&&ui.drawer!==NONE&&!drawerOf(ui.drawer))ui.drawer=null;
+  if(v==='drawers'&&ui.drawer)return `<header class="bar"><button class="meta" data-act="drawer-close">‹ 모든 서랍</button><span class="meta">조각 ${inDrawer(ui.drawer).length}</span></header>${drawerInside(ui.drawer)}`;
+  if(v==='drawers')body=drawerHome();
+  else if(!all.length)body=`<div class="empty"><span class="ring"></span>서랍이 비어 있어요.<br>+ 버튼으로 첫 조각을 주워 보세요.</div>`;
   else if(v==='time'){
     groupBy(all,f=>{const d=new Date(f.date);return `${d.getFullYear()}년 ${d.getMonth()+1}월`}).forEach((l,k)=>{body+=`<div class="group-h"><b>${k}</b><span>${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`});
   }else if(v==='books'){
@@ -332,7 +376,7 @@ function viewDrawer(){
     const l=ui.tag?all.filter(f=>f.tags.includes(ui.tag)):[];
     body+=ui.tag?`<div class="group-h"><b>#${esc(ui.tag)}</b><span>${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`:`<p class="hint" style="margin-top:20px">태그를 고르면 그 조각들이 모여요.</p>`;
   }
-  const seg=[['time','시간'],['books','책장'],['places','장소'],['tags','태그']].map(([k,l])=>`<button data-act="dview" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('');
+  const seg=[['drawers','서랍별'],['time','시간'],['books','책장'],['places','장소'],['tags','태그']].map(([k,l])=>`<button data-act="dview" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('');
   return `<header class="bar"><span class="brand">서랍</span><span class="meta">조각 ${all.length}</span></header><div class="seg" style="margin-top:10px">${seg}</div>${body}`;
 }
 function cardControls(){
@@ -375,12 +419,16 @@ function viewBook(){
   <div class="row" style="margin-top:18px"><button class="btn" data-act="ch-new">새 장 추가</button><button class="btn primary" data-act="bookview">책으로 보기</button></div>
   <div class="row" style="margin-top:14px"><button class="link" data-act="book-copy">원고 전체 복사</button>${ui.resetAsk==='book'?`<span class="meta">이 책을 지울까요? 조각은 남아요.</span><button class="btn small danger" data-act="book-del">지우기</button><button class="btn small" data-act="reset-no">취소</button>`:`<button class="link" data-act="book-del-ask">이 책 지우기</button>`}</div>`;
 }
+// 책을 쓸 때 조각 서랍을 서랍별로 거르기
+function edList(){const l=[...S.fragments].sort(byNew);return ui.edDrawer&&drawerOf(ui.edDrawer)?l.filter(f=>f.drawers.includes(ui.edDrawer)):l}
+function edFilter(){if(!S.drawers.length)return '';return `<div class="chips" style="margin-bottom:12px"><button class="chip" data-act="ed-filter" data-d="" aria-pressed="${!ui.edDrawer}">전체</button>${S.drawers.map(d=>`<button class="chip" data-act="ed-filter" data-d="${esc(d.id)}" aria-pressed="${ui.edDrawer===d.id}">${esc(d.name)}</button>`).join('')}</div>`}
 function chapterDrawer(cur){
   const b=S.books.find(x=>x.id===cur.pid);
   return `<header class="bar"><button class="meta" data-act="back">‹ 《${esc(b?b.title:'')}》 목차</button></header>
   <p class="label" style="margin-top:12px">조각 서랍</p>
   <p class="hint" style="margin:-4px 0 12px">누르거나 오른쪽 원고로 끌어다 놓으면 인용으로 들어가요.</p>
-  <div class="list">${[...S.fragments].sort(byNew).map(f=>fragRow(f,{act:'ed-q',drag:true,len:70})).join('')}</div>`;
+  ${edFilter()}
+  <div class="list">${edList().map(f=>fragRow(f,{act:'ed-q',drag:true,len:70})).join('')}</div>`;
 }
 
 /* ---------- layer (sheet on phone / right pane when unfolded) ---------- */
@@ -402,6 +450,10 @@ function layerDetail(id){
   const body=`${banner}${f.type!=='quote'?visual:''}${textPart}
     <dl class="facts"><dt>언제</dt><dd>${fd(f.date)} ${ft(f.date)}</dd><dt>어디서</dt><dd>${esc(f.place||'—')}</dd>${f.weather?`<dt>날씨</dt><dd>${esc(f.weather)}</dd>`:''}${f.mood?`<dt>기분</dt><dd>${esc(f.mood)}</dd>`:''}</dl>
     <div class="chips">${f.tags.map(t=>`<span class="chip">#${esc(t)}</span>`).join('')}${used.length?`<span class="chip leaf">글 ${used.length}곳에 쓰임</span>`:''}${S.sample&&String(f.id).startsWith('s')?'<span class="chip clay">예시</span>':''}</div>
+    <p class="label">서랍</p>
+    <div class="chips">${drawerChips(f,'frag-drawer')}${ui.newDrawerFor===f.id?'':`<button class="chip" data-act="drawer-new-for" data-id="${esc(f.id)}">+ 새 서랍</button>`}</div>
+    ${ui.newDrawerFor===f.id?`<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input type="text" id="new-drawer-for" placeholder="새 서랍 이름" style="flex:1"><button class="btn small" data-act="drawer-new-save" data-id="${esc(f.id)}">만들기</button></div><p class="err" id="new-drawer-for-err" hidden></p>`:''}
+    ${!S.drawers.length&&ui.newDrawerFor!==f.id?'<p class="hint">서랍을 만들면 주제별로 나눠 담을 수 있어요.</p>':''}
     ${f.type==='quote'&&visual?`<p class="label">찍은 페이지</p>${visual}`:''}
     <hr>
     <p class="label" style="margin-top:0">덧붙인 생각</p>
@@ -442,6 +494,7 @@ function layerCapture(){
   <div class="field"><span>날씨</span><div class="chips">${WEATHER.map(w=>`<button class="chip" data-act="cap-weather" data-v="${w}" aria-pressed="${d.weather===w}">${w}</button>`).join('')}</div></div>
   <label class="field"><span>그때의 기분, 한 단어로 (선택)</span><input type="text" data-draft="mood" value="${esc(d.mood)}" placeholder="고요"></label>
   <label class="field"><span>태그</span><input type="text" data-draft="tags" value="${esc(d.tags)}" placeholder="#여행 #바다"></label>
+  ${S.drawers.length?`<div class="field"><span>서랍 (여러 개 골라도 돼요)</span><div class="chips">${drawerChips(null,'cap-drawer')}</div></div>`:''}
   <p class="err" id="cap-err" hidden>글이나 사진 중 하나는 있어야 저장할 수 있어요.</p>
   <div style="margin-top:22px"><button class="btn primary" data-act="save" style="width:100%">저장하기</button></div>`;
   return sheet('조각 줍기','<button data-act="back">닫기</button>','<button data-act="save" style="color:var(--ink);font-weight:500">저장</button>',body);
@@ -466,7 +519,7 @@ function layerChapter(cur){
     const f=frag(x.fid);if(!f)return '';
     return `<div class="blk"><blockquote class="bq">${esc(f.text)}<cite>${esc(sourceLine(f))}${f.type!=='quote'?' · '+fd(f.date):''}</cite></blockquote>${tools}</div>`;
   }).join('');
-  const strip=isWide()?'':`<p class="label">조각 서랍 · 눌러서 넣기</p><div class="drawer-strip">${[...S.fragments].sort(byNew).map(f=>`<button class="pick" data-act="ed-q" data-id="${esc(f.id)}">${esc(trunc(f.text.replace(/\n/g,' '),40))}</button>`).join('')}</div>`;
+  const strip=isWide()?'':`<p class="label">조각 서랍 · 눌러서 넣기</p>${edFilter()}<div class="drawer-strip">${edList().map(f=>`<button class="pick" data-act="ed-q" data-id="${esc(f.id)}">${esc(trunc(f.text.replace(/\n/g,' '),40))}</button>`).join('')}</div>`;
   const body=`<input type="text" id="ch-title" value="${esc(c.title)}" aria-label="장 제목" style="font-family:var(--serif);font-size:20px;font-weight:600;background:transparent;border-color:transparent;padding-left:8px">
   <div class="dropzone" id="dropzone" style="margin-top:14px;padding:4px 0">${blocks||'<p class="hint" style="padding:8px">아직 비어 있어요. 조각을 넣거나 첫 단락을 써 보세요.</p>'}</div>
   <textarea id="ed-new" class="auto-h serif" rows="3" placeholder="이어서 쓰기" style="margin-top:8px"></textarea>
@@ -527,7 +580,7 @@ function afterRender(){
 function autosize(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 function push(item){
   if(isWide()&&(item.k==='detail'||item.k==='capture'||item.k==='settings'))ui.stack=ui.stack.filter(x=>x.k==='chapter'&&item.k!=='detail'&&item.k!=='settings');
-  ui.stack.push(item);ui.entered=!isWide();ui.pick=false;ui.delAsk=false;ui.editing=false;ui.resetAsk=null;if(item.k!=='detail')ui.justRead=null;
+  ui.stack.push(item);ui.entered=!isWide();ui.pick=false;ui.delAsk=false;ui.editing=false;ui.resetAsk=null;ui.newDrawerFor=null;if(item.k!=='detail')ui.justRead=null;
 }
 
 /* ---------- card ---------- */
@@ -628,7 +681,7 @@ function hlStatus(html){const el=$('#hl-status');if(el)el.innerHTML=html}
 function hlToManual(msg){
   const photo=ui.hl?hlExport(1200).toDataURL('image/jpeg',0.8):null;
   const lb=lastBook();
-  ui.draft={type:'quote',text:'',title:lb?lb.book.title:'',author:lb?lb.book.author||'':'',page:'',place:lastPlace(),weather:'',mood:'',tags:'',photo,manual:true,readFail:msg||''};
+  ui.draft={type:'quote',text:'',title:lb?lb.book.title:'',author:lb?lb.book.author||'':'',page:'',place:lastPlace(),weather:'',mood:'',tags:'',photo,manual:true,readFail:msg||'',drawers:openDrawerIds()};
   ui.hl=null;ui.stack.pop();push({k:'capture'});ui.entered=false;renderAll();
 }
 
@@ -724,7 +777,7 @@ async function hlRead(){
     if(ui.hl!==myHl)return;
     const lb=lastBook();
     const pid=uid();await photoPut(pid,hlExport(1200).toDataURL('image/jpeg',0.8));
-    const f=frag0({id:uid(),type:'quote',text,book:{title:lb?lb.book.title:'',author:lb?lb.book.author||'':'',page},place:lastPlace(),date:new Date().toISOString(),photo:pid,plate:'sand',auto:true});
+    const f=frag0({id:uid(),type:'quote',text,book:{title:lb?lb.book.title:'',author:lb?lb.book.author||'':'',page},place:lastPlace(),date:new Date().toISOString(),photo:pid,plate:'sand',auto:true,drawers:openDrawerIds()});
     S.fragments.push(f);save();
     ui.hl=null;ui.stack=[];push({k:'detail',id:f.id});ui.justRead=f.id;ui.entered=false;
     renderAll();toast('형광펜 부분을 저장했어요');
@@ -746,20 +799,48 @@ async function backup(){
 
 /* ---------- actions ---------- */
 function curChapter(){const cur=ui.stack.find(x=>x.k==='chapter');if(!cur)return null;const b=S.books.find(x=>x.id===cur.pid);return b&&b.chapters.find(x=>x.id===cur.cid)}
-function newDraft(){return {type:'quote',text:'',title:'',author:'',page:'',place:lastPlace(),weather:'',mood:'',tags:'',photo:null,manual:false,readFail:''}}
+// 서랍 안을 보고 있을 때 주우면 그 서랍에 바로 담는다
+function openDrawerIds(){return ui.tab==='drawer'&&ui.dview==='drawers'&&ui.drawer&&ui.drawer!==NONE&&drawerOf(ui.drawer)?[ui.drawer]:[]}
+function newDraft(){return {type:'quote',text:'',title:'',author:'',page:'',place:lastPlace(),weather:'',mood:'',tags:'',photo:null,manual:false,readFail:'',drawers:openDrawerIds()}}
+function addDrawer(name){
+  name=(name||'').trim().replace(/\s+/g,' ');
+  if(!name)return {err:'서랍 이름을 적어 주세요.'};
+  if(name.length>40)return {err:'이름은 40자 안으로 적어 주세요.'};
+  if(S.drawers.some(d=>d.name===name))return {err:'같은 이름의 서랍이 이미 있어요.'};
+  const d={id:uid(),name};S.drawers.push(d);save();return {d};
+}
 async function wipe(sample){const ids=S.fragments.map(f=>f.photo).filter(Boolean);for(const id of ids)await photoDel(id);S=sample?seed():fresh();if(!sample)await photoClear();save();ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};ui.resetAsk=null;renderAll()}
 const ACT={
-  tab(el){ui.tab=el.dataset.tab;ui.stack=[];ui.resetAsk=null;renderAll();$('#view').scrollTop=0},
+  tab(el){if(el.dataset.tab==='drawer'&&ui.tab==='drawer')ui.drawer=null;ui.tab=el.dataset.tab;ui.stack=[];ui.resetAsk=null;renderAll();$('#view').scrollTop=0},
   settings(){ui.restore=null;push({k:'settings'});renderAll()},
   capture(){ui.draft=newDraft();push({k:'capture'});renderAll()},
   'cap-manual'(){ui.draft.manual=true;renderLayer();afterRender();setTimeout(()=>{const t=$('#cap-text');if(t)t.focus()},50)},
   'cap-type'(el){ui.draft.type=el.dataset.v;renderLayer();afterRender()},
+  'cap-drawer'(el){const d=ui.draft.drawers,id=el.dataset.d;const i=d.indexOf(id);i<0?d.push(id):d.splice(i,1);el.setAttribute('aria-pressed',i<0)},
+  'drawer-open'(el){ui.drawer=el.dataset.d;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender();$('#view').scrollTop=0},
+  'drawer-close'(){ui.drawer=null;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender()},
+  'drawer-new'(){const r=addDrawer($('#new-drawer').value);if(r.err){const e=$('#new-drawer-err');e.textContent=r.err;e.hidden=false;return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
+  'drawer-suggest'(el){const r=addDrawer(el.dataset.v);if(r.err){toast(r.err);return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
+  'drawer-edit'(){ui.drawerEdit=ui.drawer;ui.drawerDelAsk=false;renderView();setTimeout(()=>{const t=$('#drawer-name');if(t)t.focus()},30)},
+  'drawer-rename-cancel'(){ui.drawerEdit=null;renderView();afterRender()},
+  'drawer-rename'(){const d=drawerOf(ui.drawer);const v=$('#drawer-name').value.trim().replace(/\s+/g,' ');const e=$('#drawer-name-err');
+    if(!v){e.textContent='서랍 이름을 적어 주세요.';e.hidden=false;return}
+    if(S.drawers.some(x=>x!==d&&x.name===v)){e.textContent='같은 이름의 서랍이 이미 있어요.';e.hidden=false;return}
+    d.name=v;save();ui.drawerEdit=null;renderAll();toast('이름을 바꿨어요')},
+  'drawer-up'(){const i=S.drawers.findIndex(d=>d.id===ui.drawer);if(i>0){[S.drawers[i-1],S.drawers[i]]=[S.drawers[i],S.drawers[i-1]];save();renderView();afterRender();toast(`${i}번째 서랍으로 옮겼어요`)}},
+  'drawer-del-ask'(){ui.drawerDelAsk=true;renderView();afterRender()},
+  'drawer-del-no'(){ui.drawerDelAsk=false;renderView();afterRender()},
+  'drawer-del'(){const id=ui.drawer;S.drawers=S.drawers.filter(d=>d.id!==id);S.fragments.forEach(f=>f.drawers=f.drawers.filter(x=>x!==id));if(ui.edDrawer===id)ui.edDrawer='';save();ui.drawer=null;ui.drawerDelAsk=false;renderAll();toast('서랍을 지웠어요. 조각은 그대로 있어요')},
+  'frag-drawer'(el){const f=frag(el.dataset.id);const id=el.dataset.d;const i=f.drawers.indexOf(id);i<0?f.drawers.push(id):f.drawers.splice(i,1);save();renderAll();toast(i<0?`'${drawerOf(id).name}'에 넣었어요`:`'${drawerOf(id).name}'에서 뺐어요`)},
+  'drawer-new-for'(el){ui.newDrawerFor=el.dataset.id;renderLayer();afterRender();setTimeout(()=>{const t=$('#new-drawer-for');if(t)t.focus()},30)},
+  'drawer-new-save'(el){const f=frag(el.dataset.id);const r=addDrawer($('#new-drawer-for').value);if(r.err){const e=$('#new-drawer-for-err');e.textContent=r.err;e.hidden=false;return}f.drawers.push(r.d.id);save();ui.newDrawerFor=null;renderAll();toast(`'${r.d.name}' 서랍을 만들고 넣었어요`)},
+  'ed-filter'(el){ui.edDrawer=el.dataset.d;renderAll()},
   'cap-weather'(el){ui.draft.weather=ui.draft.weather===el.dataset.v?'':el.dataset.v;renderLayer();afterRender()},
   'cap-unphoto'(){ui.draft.photo=null;renderLayer();afterRender()},
   async save(){
     const d=ui.draft;if(!d.text.trim()&&!d.photo){const e=$('#cap-err');e.hidden=false;e.scrollIntoView({block:'center'});return}
     let pid=null;if(d.photo&&d.type!=='thought'){pid=uid();try{await photoPut(pid,d.photo)}catch(e){pid=null;toast('사진을 저장하지 못했어요')}}
-    const f=frag0({id:uid(),type:d.type,text:d.text.trim(),place:d.place.trim(),date:new Date().toISOString(),weather:d.weather,mood:d.mood.trim(),tags:d.tags.split(/[\s,#]+/).filter(Boolean),photo:pid,plate:'sand'});
+    const f=frag0({id:uid(),type:d.type,text:d.text.trim(),place:d.place.trim(),date:new Date().toISOString(),weather:d.weather,mood:d.mood.trim(),tags:d.tags.split(/[\s,#]+/).filter(Boolean),photo:pid,plate:'sand',drawers:(d.drawers||[]).filter(drawerOf)});
     if(d.type==='quote')f.book={title:d.title.trim(),author:d.author.trim(),page:d.page.trim()};
     S.fragments.push(f);save();
     ui.stack=[];if(isWide())ui.stack=[{k:'detail',id:f.id}];
@@ -777,7 +858,7 @@ const ACT={
   'del-ask'(){ui.delAsk=true;renderLayer();afterRender()},
   'del-no'(){ui.delAsk=false;renderLayer();afterRender()},
   async 'del-yes'(el){const id=el.dataset.id;const f=frag(id);if(f&&f.photo)await photoDel(f.photo);S.fragments=S.fragments.filter(x=>x.id!==id);S.books.forEach(b=>b.chapters.forEach(c=>c.blocks=c.blocks.filter(x=>!(x.t==='q'&&x.fid===id))));save();ui.stack.pop();ui.delAsk=false;renderAll();toast('지웠어요')},
-  dview(el){ui.dview=el.dataset.v;renderView();afterRender()},
+  dview(el){ui.dview=el.dataset.v;ui.drawer=null;renderView();afterRender()},
   tag(el){ui.tag=ui.tag===el.dataset.v?null:el.dataset.v;renderView();afterRender()},
   'card-pick'(el){ui.card.fid=el.dataset.id;ui.card.caption=null;const f=frag(el.dataset.id);if(f.photo&&f.type==='scene')ui.card.tpl='photo';renderAll()},
   'card-tpl'(el){ui.card.tpl=el.dataset.v;renderView();afterRender()},
@@ -806,7 +887,7 @@ const ACT={
   'hl-stop'(){ocrStopped=true;ocrStop();hlStatus('');const g=$('#hl-go');if(g)g.disabled=false},
   'hl-manual'(){hlToManual('')},
   backup(){backup()},
-  async 'restore-yes'(){const r=ui.restore;await photoClear();for(const [k,v] of Object.entries(r.photos||{}))await photoPut(k,v);S=r.S;S.lastBackup=new Date().toISOString();save();ui.restore=null;ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};renderAll();toast('백업을 불러왔어요')},
+  async 'restore-yes'(){const r=ui.restore;await photoClear();for(const [k,v] of Object.entries(r.photos||{}))await photoPut(k,v);S=migrate(r.S);S.lastBackup=new Date().toISOString();save();ui.restore=null;ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};renderAll();toast('백업을 불러왔어요')},
   'restore-no'(){ui.restore=null;renderLayer()},
   'start-fresh'(){wipe(false).then(()=>toast('빈 서랍으로 시작해요'))},
   'wipe-ask'(){ui.resetAsk='all';renderLayer()},
