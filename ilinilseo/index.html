@@ -205,9 +205,8 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 (function(){
 'use strict';
 /* ---------- constants ---------- */
-const KEY='il-v1', KEY_API='il-api-key';
-const SDK_URL='https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm';
-const MODEL='claude-opus-5-5';
+const KEY='il-v1';
+const OCR_URL='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
 const PLATES={leaf:'#56704F',clay:'#A8795A',sea:'#56798A',dusk:'#78728C',sand:'#B8A27F'};
 const TYPES={quote:'구절',scene:'장면',thought:'생각'};
 const WEATHER=['맑음','흐림','비','눈','바람'];
@@ -252,8 +251,8 @@ function seed(){
 function fresh(){return {v:1,sample:false,lastBackup:null,fragments:[],books:[]}}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&Array.isArray(o.fragments))return o}}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('이 기기에 저장하지 못했어요. 백업을 내보내 두세요.');return false}}
-function getKey(){try{return localStorage.getItem(KEY_API)||''}catch(e){return ''}}
-function setKey(v){try{v?localStorage.setItem(KEY_API,v):localStorage.removeItem(KEY_API)}catch(e){}}
+// 예전 버전에서 넣었을 수 있는 Claude API 키는 더 쓰지 않으므로 지운다
+try{localStorage.removeItem('il-api-key')}catch(e){}
 
 let S=load()||seed();
 const ui={tab:'home',dview:'time',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null};
@@ -424,7 +423,7 @@ function layerCapture(){
   if(!d.manual){
     const b=`<div class="snap"><span class="ring"></span><b>사진 찍고 <span class="hl-mark">형광펜</span> 칠하기</b><span class="meta">책이나 글을 찍은 다음, 남기고 싶은 부분만 손가락으로 칠하세요. 칠한 부분을 읽어서 바로 저장해요.</span>
       <div class="row" style="justify-content:center;margin-top:10px"><label class="btn primary" style="padding:12px 26px">사진 찍기<input class="vh" type="file" id="snap-cam" accept="image/*" capture="environment"></label><label class="btn" style="padding:12px 22px">앨범에서 고르기<input class="vh" type="file" id="snap-album" accept="image/*"></label></div></div>
-      ${getKey()?'':`<p class="hint" style="text-align:center">자동으로 읽으려면 <button class="link" data-act="settings">설정</button>에서 Claude API 키를 넣어 주세요. 키가 없으면 사진을 보며 직접 옮겨 적게 돼요.</p>`}
+      <p class="hint" style="text-align:center">사진은 이 폰 안에서만 읽어요. 반듯하고 밝게 찍을수록 잘 읽혀요.</p>
       <div class="or">또는</div>
       <div class="row" style="justify-content:center"><button class="btn" data-act="cap-manual">직접 쓰기</button></div>`;
     return sheet('조각 줍기','<button data-act="back">닫기</button>',SP,b);
@@ -455,7 +454,7 @@ function layerHighlight(){
   <div class="hl-tools"><div class="seg">${lv}</div><div class="row"><button class="btn small" data-act="hl-undo">되돌리기</button><button class="btn small" data-act="hl-clear">모두 지우기</button></div></div>
   <div class="status" id="hl-status" role="status"></div>
   <div style="margin-top:10px"><button class="btn primary" id="hl-go" data-act="hl-read" style="width:100%">칠한 부분 읽어서 저장</button></div>
-  <p class="hint" style="text-align:center">사진은 칠한 글자를 읽을 때만 Claude에게 보내져요.</p>`;
+  <p class="hint" style="text-align:center">사진은 이 폰 안에서만 읽어요. 처음 한 번은 글자 읽기 데이터를 받느라 조금 걸려요.</p>`;
   return sheet('형광펜','<button data-act="back">‹ 다시 고르기</button>','<button data-act="hl-manual">직접 쓰기</button>',body);
 }
 function layerChapter(cur){
@@ -486,12 +485,9 @@ function layerBookview(cur){
   return sheet('책 미리보기','<button data-act="back">‹ 돌아가기</button>',SP,`<div class="spread">${pages.join('')}</div>`,'pagebg');
 }
 function layerSettings(){
-  const k=getKey();
-  const body=`<section class="set-sec" style="margin-top:0"><h3>형광펜 자동 읽기</h3>
-    <p class="hint">칠한 부분을 글자로 읽을 때 Claude API를 씁니다. console.anthropic.com에서 API 키를 만들어 붙여 넣으세요. 키는 이 휴대폰에만 저장되고, 한 번 읽을 때마다 몇십 원 정도의 API 요금이 나와요.</p>
-    <label class="field"><span>Claude API 키 ${k?'· 저장됨':''}</span><input type="password" id="set-key" placeholder="${k?'••••••••'+esc(k.slice(-4)):'sk-ant-...'}" autocomplete="off"></label>
-    <p class="err" id="set-key-err" hidden>sk-ant- 로 시작하는 키를 넣어 주세요.</p>
-    <div class="row" style="margin-top:10px"><button class="btn small primary" data-act="key-save">키 저장</button>${k?'<button class="btn small" data-act="key-del">키 지우기</button>':''}</div></section>
+  const body=`<section class="set-sec" style="margin-top:0"><h3>형광펜 읽기</h3>
+    <p class="hint">칠한 부분은 이 폰 안에서 무료로 읽어요(Tesseract). 처음 한 번만 글자 읽기 데이터(약 수 MB)를 내려받고, 그 뒤로는 인터넷 없이도 읽어요. 사진은 밖으로 보내지 않아요.</p>
+    <p class="hint">흐리거나 기울어진 사진, 손글씨는 틀리기 쉬워요. 읽은 뒤 '고치기'로 다듬어 주세요.</p></section>
   <hr>
   <section class="set-sec"><h3>백업</h3>
     <p class="hint">조각과 사진은 이 휴대폰의 크롬 안에만 저장돼요. 크롬의 사이트 데이터를 지우거나 휴대폰을 바꾸면 사라지니, 가끔 백업 파일을 내보내 두세요.${S.lastBackup?` 마지막 백업 ${fd(S.lastBackup)}.`:''}</p>
@@ -636,78 +632,107 @@ function hlToManual(msg){
   ui.hl=null;ui.stack.pop();push({k:'capture'});ui.entered=false;renderAll();
 }
 
-/* ---------- Claude API: read the highlighted text ---------- */
-let sdkP=null;
-function loadSDK(){return sdkP||(sdkP=import(SDK_URL).then(m=>m.default||m.Anthropic).catch(e=>{sdkP=null;throw e}))}
-const READ_PROMPT=`첫 번째 사진은 책 페이지(또는 글이 적힌 무언가)이고, 사용자가 노란 형광펜으로 일부를 칠했습니다. 두 번째 사진은 칠한 부분을 확대한 것입니다.
-
-할 일:
-1. 노란 형광펜이 칠해진 글자만 원문 그대로 옮겨 적으세요. 칠하지 않은 문장은 넣지 마세요. 한 줄에서 일부만 칠했다면 칠한 부분만 적으세요.
-2. 줄이 바뀌어 끊긴 문장은 이어서 적으세요. 시처럼 행 구분이 의미 있는 글이면 줄바꿈을 살리세요.
-3. 맞춤법이나 띄어쓰기를 고치지 마세요. 흐린 글자는 문맥상 가장 그럴듯한 글자로 적으세요.
-4. 페이지에 쪽 번호나 머리글(책 제목)이 보이면 page와 book에 적고, 안 보이면 빈 문자열로 두세요.
-5. 칠한 글자를 찾을 수 없으면 text를 빈 문자열로, found를 false로 두세요.`;
-const READ_SCHEMA={type:'object',properties:{text:{type:'string'},page:{type:'string'},book:{type:'string'},found:{type:'boolean'}},required:['text','page','book','found'],additionalProperties:false};
-const toB64=c=>c.toDataURL('image/jpeg',0.88).split(',')[1];
-let hlCtl=null;
-async function readHighlight(full,crop,signal){
-  const Anthropic=await loadSDK();
-  const client=new Anthropic({apiKey:getKey(),dangerouslyAllowBrowser:true,maxRetries:1});
-  const res=await client.beta.messages.create({
-    model:MODEL,max_tokens:8000,
-    betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
-    output_config:{effort:'low',format:{type:'json_schema',schema:READ_SCHEMA}},
-    messages:[{role:'user',content:[
-      {type:'image',source:{type:'base64',media_type:'image/jpeg',data:toB64(full)}},
-      {type:'image',source:{type:'base64',media_type:'image/jpeg',data:toB64(crop)}},
-      {type:'text',text:READ_PROMPT}
-    ]}]
-  },{signal});
-  if(res.stop_reason==='refusal')throw {code:'refused'};
-  if(res.stop_reason==='max_tokens')throw {code:'cut'};
-  const tb=res.content.find(b=>b.type==='text');
-  if(!tb)throw {code:'empty'};
-  return JSON.parse(tb.text);
+/* ---------- on-phone OCR (Tesseract.js): read only the highlighted words ---------- */
+// 사진은 이 폰 안에서만 읽는다. 처음 한 번 엔진과 한국어 데이터를 jsDelivr에서 받아 캐시한다.
+let ocrP=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
+function ocrWorker(onProgress){
+  if(!ocrP)ocrP=(async()=>{
+    if(!window.Tesseract)await loadScript(OCR_URL);
+    return Tesseract.createWorker('kor',1,{logger:m=>ocrWorker.log&&ocrWorker.log(m)});
+  })().catch(e=>{ocrP=null;throw e});
+  ocrWorker.log=onProgress;return ocrP;
 }
-function readErrorMessage(e,Anthropic){
-  if(e&&e.code==='refused')return '이 사진은 읽을 수 없다는 답이 왔어요. 직접 옮겨 적어 주세요.';
-  if(Anthropic){
-    if(e instanceof Anthropic.AuthenticationError||e instanceof Anthropic.PermissionDeniedError)return 'API 키가 맞지 않아요. 설정에서 키를 확인해 주세요.';
-    if(e instanceof Anthropic.RateLimitError)return '요청이 많거나 사용 한도에 닿았어요. 잠시 뒤 다시 해 주세요.';
-    if(e instanceof Anthropic.BadRequestError)return '요청을 처리하지 못했어요. 사진을 다시 찍어 보세요.';
-    if(e instanceof Anthropic.APIConnectionError)return '인터넷 연결을 확인해 주세요.';
-    if(e instanceof Anthropic.APIError&&e.status>=500)return 'Claude 쪽이 잠시 바빠요. 다시 시도해 주세요.';
+function ocrStop(){if(ocrP){const p=ocrP;ocrP=null;p.then(w=>w.terminate()).catch(()=>{})}}
+// 칠한 자국을 이미지 좌표의 마스크로 그림
+function strokeMask(){
+  const h=ui.hl;const c=document.createElement('canvas');c.width=h.img.width;c.height=h.img.height;const x=c.getContext('2d');
+  x.strokeStyle='#000';x.lineCap='round';x.lineJoin='round';
+  h.strokes.forEach(s=>{x.lineWidth=s.w;x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(s.pts.length===1)x.lineTo(s.pts[0][0]+0.1,s.pts[0][1]);x.stroke()});
+  const d=x.getImageData(0,0,c.width,c.height).data;
+  return (X,Y)=>{X=Math.round(X);Y=Math.round(Y);if(X<0||Y<0||X>=c.width||Y>=c.height)return false;return d[(Y*c.width+X)*4+3]>0};
+}
+// 원본 사진(형광펜 없이)에서 칠한 줄 근처만 잘라 흑백·대비 보정 후 확대
+function ocrCrop(){
+  const h=ui.hl;let y0=Infinity,y1=-Infinity,p=0;
+  h.strokes.forEach(s=>{p=Math.max(p,s.w);s.pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])})});
+  const oy=Math.max(0,Math.floor(y0-p*1.5)),hh=Math.min(h.img.height,Math.ceil(y1+p*1.5))-oy;
+  const s=Math.min(2.5,Math.max(1,2000/h.img.width));
+  const c=document.createElement('canvas');c.width=Math.round(h.img.width*s);c.height=Math.max(1,Math.round(hh*s));
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(h.img,0,oy,h.img.width,hh,0,0,c.width,c.height);
+  const im=x.getImageData(0,0,c.width,c.height);const d=im.data;
+  for(let i=0;i<d.length;i+=4){let g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];g=Math.max(0,Math.min(255,(g-128)*1.4+150));d[i]=d[i+1]=d[i+2]=g}
+  x.putImageData(im,0,0);
+  return {canvas:c,oy,s};
+}
+function wordsOf(data){const out=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>out.push(l.words||[]))));return out}
+// 단어 상자 가운데 가로줄을 따라 점을 찍어, 형광펜에 덮인 비율이 높은 단어만 고름
+function pickHighlighted(lines,crop,inMask){
+  const kept=[];
+  lines.forEach(words=>{
+    const sel=words.filter(w=>{const b=w.bbox;if(!b||!w.text.trim())return false;
+      const n=9;let hit=0;const yc=((b.y0+b.y1)/2)/crop.s+crop.oy;
+      for(let k=0;k<n;k++){const xx=(b.x0+(b.x1-b.x0)*(k+0.5)/n)/crop.s;if(inMask(xx,yc))hit++}
+      return hit/n>=0.45});
+    if(!sel.length)return;
+    // 한국어는 Tesseract가 글자마다 단어로 쪼개는 일이 많아서, 실제 사진 속 간격이 넓을 때만 띄어 쓴다
+    const hs=sel.map(w=>w.bbox.y1-w.bbox.y0).sort((a,b)=>a-b);const lh=hs[Math.floor(hs.length/2)]||1;
+    let line=sel[0].text.trim();
+    // Tesseract의 띄어쓰기는 진짜 띄어쓰기를 모두 포함하고, 한 글자짜리 조각 사이에 가짜 띄어쓰기가 더해지는 식으로 틀린다.
+    // 그래서 양쪽이 두 글자 이상이면 그대로 띄우고, 한쪽이라도 한 글자면 사진 속 간격이 넓을 때만 띄운다.
+    const syl=t=>(t.match(/[가-힣]/g)||[]).length;
+    for(let i=1;i<sel.length;i++){
+      const a=sel[i-1].text.trim(),b=sel[i].text.trim();const gap=sel[i].bbox.x0-sel[i-1].bbox.x1;
+      const single=syl(a)===1&&a.length<=2||syl(b)===1&&b.length<=2;
+      line+=((single?gap>lh*0.38:gap>-lh*0.2)?' ':'')+b;
+    }
+    kept.push(line);
+  });
+  return kept.join(' ').replace(/\s+([,.!?)」』”’])/g,'$1').trim();
+}
+// 위·아래 여백에서 쪽 번호 찾기
+async function findPage(worker){
+  const h=ui.hl;const band=Math.round(h.img.height*0.09);let best=null;
+  for(const top of [0,h.img.height-band]){
+    const c=document.createElement('canvas');c.width=h.img.width;c.height=band;c.getContext('2d').drawImage(h.img,0,top,h.img.width,band,0,0,h.img.width,band);
+    const {data}=await worker.recognize(c,{},{blocks:true});
+    wordsOf(data).flat().forEach(w=>{const t=(w.text||'').trim();if(/^\d{1,4}$/.test(t)&&(!best||w.confidence>best.confidence))best={t,confidence:w.confidence}});
   }
-  if(e instanceof SyntaxError)return '읽은 결과를 정리하지 못했어요. 다시 시도해 주세요.';
-  if(!navigator.onLine)return '인터넷에 연결되어 있지 않아요.';
-  return '읽지 못했어요. 다시 시도해 주세요.';
+  return best&&best.confidence>=60?best.t:'';
 }
+let ocrBusy=false,ocrStopped=false;
 async function hlRead(){
-  const h=ui.hl;if(!h)return;
+  const h=ui.hl;if(!h||ocrBusy)return;ocrStopped=false;
   if(!h.strokes.length){hlStatus('먼저 남기고 싶은 부분을 형광펜으로 칠해 주세요.');return}
-  if(!getKey()){hlStatus('자동으로 읽으려면 Claude API 키가 필요해요. <button class="btn small" data-act="settings">키 넣기</button><button class="btn small" data-act="hl-manual">직접 쓰기</button>');return}
-  const go=$('#hl-go');go.disabled=true;
-  hlCtl=new AbortController();
-  hlStatus('<span class="dot"></span><span>칠한 부분을 읽고 있어요</span><button class="btn small" data-act="hl-stop" style="margin-left:auto">멈추기</button>');
-  let Anthropic=null;
+  const go=$('#hl-go');go.disabled=true;ocrBusy=true;
+  const show=t=>hlStatus(`<span class="dot"></span><span>${esc(t)}</span><button class="btn small" data-act="hl-stop" style="margin-left:auto">멈추기</button>`);
+  show('글자 읽기 준비 중');
+  const myHl=h;
   try{
-    Anthropic=await loadSDK();
-    const r=await readHighlight(hlExport(1568),hlExport(1568,true),hlCtl.signal);
-    const text=r&&typeof r.text==='string'?r.text.trim():'';
-    if(!text){hlStatus('칠한 부분에서 글자를 찾지 못했어요. 글자 위를 조금 더 넓게 칠해 보세요.');go.disabled=false;return}
-    const lb=lastBook();const title=String(r.book||'').trim()||(lb?lb.book.title:'');
-    const author=lb&&lb.book.title===title?(lb.book.author||''):'';
+    const worker=await ocrWorker(m=>{
+      if(ui.hl!==myHl)return;
+      const pct=m.progress?` ${Math.round(m.progress*100)}%`:'';
+      if(/load|download/i.test(m.status||''))show('처음 한 번 글자 읽기 데이터를 받는 중'+pct);
+      else if(/recogniz/i.test(m.status||''))show('칠한 부분을 읽고 있어요'+pct);
+    });
+    const crop=ocrCrop();
+    const {data}=await worker.recognize(crop.canvas,{},{blocks:true});
+    if(ui.hl!==myHl||ocrStopped)return;
+    const text=pickHighlighted(wordsOf(data),crop,strokeMask());
+    if(!text){hlStatus('칠한 부분에서 글자를 찾지 못했어요. 글자 위를 조금 더 넓게 칠하거나, 밝은 곳에서 반듯하게 다시 찍어 보세요. <button class="btn small" data-act="hl-manual">직접 쓰기</button>');go.disabled=false;return}
+    let page='';try{page=await findPage(worker)}catch(e){}
+    if(ui.hl!==myHl)return;
+    const lb=lastBook();
     const pid=uid();await photoPut(pid,hlExport(1200).toDataURL('image/jpeg',0.8));
-    const f=frag0({id:uid(),type:'quote',text,book:{title,author,page:String(r.page||'').trim()},place:lastPlace(),date:new Date().toISOString(),photo:pid,plate:'sand',auto:true});
+    const f=frag0({id:uid(),type:'quote',text,book:{title:lb?lb.book.title:'',author:lb?lb.book.author||'':'',page},place:lastPlace(),date:new Date().toISOString(),photo:pid,plate:'sand',auto:true});
     S.fragments.push(f);save();
     ui.hl=null;ui.stack=[];push({k:'detail',id:f.id});ui.justRead=f.id;ui.entered=false;
     renderAll();toast('형광펜 부분을 저장했어요');
   }catch(e){
+    if(ui.hl!==myHl||ocrStopped)return;
     go.disabled=false;
-    if(Anthropic&&e instanceof Anthropic.APIUserAbortError||e&&e.name==='AbortError'){hlStatus('');return}
-    if(!Anthropic){hlStatus('읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return}
-    hlStatus(esc(readErrorMessage(e,Anthropic))+' <button class="btn small" data-act="hl-manual">직접 쓰기</button>');
-  }
+    hlStatus((navigator.onLine?'글자를 읽지 못했어요. 다시 시도해 주세요.':'처음 한 번은 글자 읽기 데이터를 받아야 해서 인터넷이 필요해요.')+' <button class="btn small" data-act="hl-manual">직접 쓰기</button>');
+  }finally{ocrBusy=false}
 }
 
 /* ---------- backup ---------- */
@@ -740,7 +765,7 @@ const ACT={
     ui.stack=[];if(isWide())ui.stack=[{k:'detail',id:f.id}];
     renderAll();toast('주웠어요');
   },
-  back(){if(hlCtl)hlCtl.abort();const was=ui.stack.pop();if(was&&was.k==='highlight'){ui.hl=null;ui.draft=newDraft();push({k:'capture'});ui.entered=false}ui.pick=false;ui.delAsk=false;ui.editing=false;ui.justRead=null;ui.resetAsk=null;ui.restore=null;renderAll()},
+  back(){if(ocrBusy){ocrStopped=true;ocrStop()}const was=ui.stack.pop();if(was&&was.k==='highlight'){ui.hl=null;ui.draft=newDraft();push({k:'capture'});ui.entered=false}ui.pick=false;ui.delAsk=false;ui.editing=false;ui.justRead=null;ui.resetAsk=null;ui.restore=null;renderAll()},
   open(el){push({k:'detail',id:el.dataset.id});renderAll()},
   edit(){ui.editing=true;renderLayer();afterRender()},
   'edit-cancel'(){ui.editing=false;renderLayer();afterRender()},
@@ -778,10 +803,8 @@ const ACT={
   'hl-undo'(){ui.hl.strokes.pop();hlDraw()},
   'hl-clear'(){ui.hl.strokes=[];hlDraw()},
   'hl-read'(){hlRead()},
-  'hl-stop'(){if(hlCtl)hlCtl.abort()},
+  'hl-stop'(){ocrStopped=true;ocrStop();hlStatus('');const g=$('#hl-go');if(g)g.disabled=false},
   'hl-manual'(){hlToManual('')},
-  'key-save'(){const v=$('#set-key').value.trim();if(!/^sk-ant-/.test(v)){$('#set-key-err').hidden=false;return}setKey(v);renderLayer();afterRender();toast('API 키를 저장했어요')},
-  'key-del'(){setKey('');renderLayer();afterRender();toast('API 키를 지웠어요')},
   backup(){backup()},
   async 'restore-yes'(){const r=ui.restore;await photoClear();for(const [k,v] of Object.entries(r.photos||{}))await photoPut(k,v);S=r.S;S.lastBackup=new Date().toISOString();save();ui.restore=null;ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};renderAll();toast('백업을 불러왔어요')},
   'restore-no'(){ui.restore=null;renderLayer()},
@@ -823,7 +846,7 @@ wideMQ.addEventListener('change',()=>renderAll());
 window.addEventListener('resize',()=>{const t=topItem();if(t&&t.k==='highlight')hlSetup()});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__il={state:()=>S,ui,wrap,caption,sourceLine,resurface,photoGet,photoPut,READ_SCHEMA};
+window.__il={state:()=>S,ui,wrap,caption,sourceLine,resurface,photoGet,photoPut,pickHighlighted,ocrWorker,strokeMask,ocrCrop,hlRead};
 renderAll();
 })();
 </script>

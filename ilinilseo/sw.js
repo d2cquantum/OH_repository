@@ -1,10 +1,11 @@
 // 일인일서 서비스 워커: 오프라인에서도 앱이 열리도록 앱 파일과 글꼴만 캐시합니다.
 // 사용자 데이터(localStorage·IndexedDB)는 캐시와 무관합니다.
-// Claude API 요청(api.anthropic.com)은 건드리지 않습니다. 앱 파일 구성을 바꾸면 CACHE 버전을 올리세요.
-const CACHE = 'il-v1';
+// 앱 파일 구성을 바꾸면 CACHE 버전을 올리세요.
+const CACHE = 'il-v2';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
-// 버전이 고정된 외부 파일: 글꼴, Anthropic SDK(형광펜 읽기를 처음 쓸 때 불러옴)
-const STATIC = ['https://fonts.googleapis.com/', 'https://fonts.gstatic.com/', 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/'];
+// 버전이 고정된 외부 파일: 글꼴, 형광펜 읽기 엔진(Tesseract.js·코어 wasm·한국어 데이터, 처음 읽을 때 jsDelivr에서 받음)
+// 오프라인에서도 읽을 수 있도록 캐시. 한국어 데이터는 Tesseract.js가 IndexedDB에도 따로 캐시함
+const STATIC = ['https://fonts.googleapis.com/', 'https://fonts.gstatic.com/', 'https://cdn.jsdelivr.net/npm/tesseract.js', 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
