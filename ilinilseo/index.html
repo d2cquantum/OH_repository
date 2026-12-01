@@ -558,14 +558,22 @@ function emptyPane(){
   const msg={home:'조각을 고르면 여기에 펼쳐져요.',drawer:'왼쪽에서 조각을 고르면 여기에 펼쳐져요.',book:'목차에서 장을 고르면 여기서 원고를 쓸 수 있어요.',card:'조각을 먼저 주워 주세요.'}[ui.tab];
   return `<div class="empty" style="margin:auto"><span class="ring"></span>${msg}</div>`;
 }
+// 같은 화면을 다시 그릴 때(버튼을 눌러 확인 문구가 나타나는 경우 등)는 스크롤 위치를 그대로 둔다
+let layerKey='';
 function renderLayer(){
   const L=$('#layer');const cur=topItem();
   $('#app').classList.toggle('full',!!(cur&&cur.k==='bookview'));
+  const key=cur?[cur.k,cur.id||'',cur.pid||'',cur.cid||''].join(':'):'';
+  const old=L.querySelector('.sbody');const keep=key&&key===layerKey&&old?old.scrollTop:0;
+  layerKey=key;
   if(!cur){L.hidden=!isWide();L.innerHTML=isWide()?emptyPane():'';L.className='layer';return}
   L.hidden=false;
   L.innerHTML=cur.k==='detail'?layerDetail(cur.id):cur.k==='capture'?layerCapture():cur.k==='highlight'?layerHighlight():cur.k==='chapter'?layerChapter(cur):cur.k==='settings'?layerSettings():layerBookview(cur);
   L.className='layer'+(ui.entered?' enter':'');ui.entered=false;
+  if(keep){const b=L.querySelector('.sbody');if(b)b.scrollTop=keep}
 }
+// 확인 버튼이 화면 밖에 있으면 보이는 곳까지 살짝 스크롤
+function reveal(sel){requestAnimationFrame(()=>{const el=document.querySelector(sel);if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})})}
 function renderView(){
   $('#view').innerHTML=ui.tab==='home'?viewHome():ui.tab==='drawer'?viewDrawer():ui.tab==='card'?cardControls():viewBook();
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.tab===ui.tab));
@@ -828,7 +836,7 @@ const ACT={
     if(S.drawers.some(x=>x!==d&&x.name===v)){e.textContent='같은 이름의 서랍이 이미 있어요.';e.hidden=false;return}
     d.name=v;save();ui.drawerEdit=null;renderAll();toast('이름을 바꿨어요')},
   'drawer-up'(){const i=S.drawers.findIndex(d=>d.id===ui.drawer);if(i>0){[S.drawers[i-1],S.drawers[i]]=[S.drawers[i],S.drawers[i-1]];save();renderView();afterRender();toast(`${i}번째 서랍으로 옮겼어요`)}},
-  'drawer-del-ask'(){ui.drawerDelAsk=true;renderView();afterRender()},
+  'drawer-del-ask'(){ui.drawerDelAsk=true;renderView();afterRender();reveal('[data-act="drawer-del"]')},
   'drawer-del-no'(){ui.drawerDelAsk=false;renderView();afterRender()},
   'drawer-del'(){const id=ui.drawer;S.drawers=S.drawers.filter(d=>d.id!==id);S.fragments.forEach(f=>f.drawers=f.drawers.filter(x=>x!==id));if(ui.edDrawer===id)ui.edDrawer='';save();ui.drawer=null;ui.drawerDelAsk=false;renderAll();toast('서랍을 지웠어요. 조각은 그대로 있어요')},
   'frag-drawer'(el){const f=frag(el.dataset.id);const id=el.dataset.d;const i=f.drawers.indexOf(id);i<0?f.drawers.push(id):f.drawers.splice(i,1);save();renderAll();toast(i<0?`'${drawerOf(id).name}'에 넣었어요`:`'${drawerOf(id).name}'에서 뺐어요`)},
@@ -855,7 +863,7 @@ const ACT={
   'to-card'(el){const f=frag(el.dataset.id);ui.card={fid:f.id,tpl:(f.photo&&f.type==='scene')||f.type==='scene'?'photo':'cover',caption:null};ui.tab='card';ui.stack=[];renderAll()},
   'to-book'(){ui.pick=!ui.pick;renderLayer();afterRender()},
   'insert-q'(el){const b=S.books.find(x=>x.id===el.dataset.pid);const c=b.chapters.find(x=>x.id===el.dataset.cid);c.blocks.push({t:'q',fid:el.dataset.id});save();ui.pick=false;renderAll();toast(`${c.title}에 넣었어요`)},
-  'del-ask'(){ui.delAsk=true;renderLayer();afterRender()},
+  'del-ask'(){ui.delAsk=true;renderLayer();afterRender();reveal('[data-act="del-yes"]')},
   'del-no'(){ui.delAsk=false;renderLayer();afterRender()},
   async 'del-yes'(el){const id=el.dataset.id;const f=frag(id);if(f&&f.photo)await photoDel(f.photo);S.fragments=S.fragments.filter(x=>x.id!==id);S.books.forEach(b=>b.chapters.forEach(c=>c.blocks=c.blocks.filter(x=>!(x.t==='q'&&x.fid===id))));save();ui.stack.pop();ui.delAsk=false;renderAll();toast('지웠어요')},
   dview(el){ui.dview=el.dataset.v;ui.drawer=null;renderView();afterRender()},
@@ -868,12 +876,12 @@ const ACT={
   'book-open'(el){ui.pid=el.dataset.pid;ui.stack=[];renderAll()},
   'book-list'(){ui.pid=null;ui.stack=[];ui.resetAsk=null;renderAll()},
   'book-new'(){const t=$('#new-book');if(!t.value.trim()){$('#new-book-err').hidden=false;return}const b={id:uid(),title:t.value.trim(),chapters:[{id:uid(),title:'첫 번째 장',blocks:[]}]};S.books.push(b);save();ui.pid=b.id;renderAll();toast('새 책을 시작했어요')},
-  'book-del-ask'(){ui.resetAsk='book';renderView()},
+  'book-del-ask'(){ui.resetAsk='book';renderView();reveal('[data-act="book-del"]')},
   'book-del'(){S.books=S.books.filter(b=>b.id!==ui.pid);ui.pid=null;ui.stack=[];ui.resetAsk=null;save();renderAll();toast('책을 지웠어요')},
   async 'book-copy'(){const b=S.books.find(x=>x.id===ui.pid);const txt=[b.title,''].concat(b.chapters.flatMap((c,i)=>[`${i+1}장 ${c.title}`,...c.blocks.map(x=>{if(x.t==='p')return x.text;const f=frag(x.fid);return f?`> ${f.text.replace(/\n/g,'\n> ')}\n> — ${sourceLine(f)}`:''}),''])).join('\n');toast(await copyText(txt)?'원고를 복사했어요':'복사하지 못했어요')},
   chapter(el){ui.stack=[];push({k:'chapter',pid:el.dataset.pid,cid:el.dataset.cid});renderAll()},
   'ch-new'(){const b=S.books.find(x=>x.id===ui.pid);const c={id:uid(),title:`${b.chapters.length+1}장`,blocks:[]};b.chapters.push(c);save();ui.stack=[];push({k:'chapter',pid:b.id,cid:c.id});renderAll()},
-  'ch-del-ask'(){ui.resetAsk='chapter';renderLayer();afterRender()},
+  'ch-del-ask'(){ui.resetAsk='chapter';renderLayer();afterRender();reveal('[data-act="ch-del"]')},
   'ch-del'(){const cur=ui.stack.find(x=>x.k==='chapter');const b=S.books.find(x=>x.id===cur.pid);b.chapters=b.chapters.filter(c=>c.id!==cur.cid);save();ui.stack=[];ui.resetAsk=null;renderAll();toast('장을 지웠어요')},
   bookview(){const cur=ui.stack.find(x=>x.k==='chapter');push({k:'bookview',pid:cur?cur.pid:ui.pid});ui.entered=true;renderAll()},
   'ed-addp'(){const t=$('#ed-new');const c=curChapter();if(!t.value.trim()||!c)return;c.blocks.push({t:'p',text:t.value.trim()});save();renderAll()},
@@ -890,7 +898,7 @@ const ACT={
   async 'restore-yes'(){const r=ui.restore;await photoClear();for(const [k,v] of Object.entries(r.photos||{}))await photoPut(k,v);S=migrate(r.S);S.lastBackup=new Date().toISOString();save();ui.restore=null;ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};renderAll();toast('백업을 불러왔어요')},
   'restore-no'(){ui.restore=null;renderLayer()},
   'start-fresh'(){wipe(false).then(()=>toast('빈 서랍으로 시작해요'))},
-  'wipe-ask'(){ui.resetAsk='all';renderLayer()},
+  'wipe-ask'(){ui.resetAsk='all';renderLayer();reveal('[data-act="wipe-yes"]')},
   'wipe-yes'(){wipe(false).then(()=>toast('모두 지웠어요'))},
   'load-sample'(){if(S.fragments.length&&!S.sample){ui.resetAsk='all';renderLayer();toast('지금 조각을 지운 뒤에 예시를 볼 수 있어요');return}wipe(true)},
   'reset-no'(){ui.resetAsk=null;renderAll()}
@@ -906,7 +914,6 @@ document.addEventListener('input',e=>{
   if(t.id==='caption')ui.card.caption=t.value;
   if(t.id==='note-input')$('#note-err').hidden=true;
   if(t.id==='new-book')$('#new-book-err').hidden=true;
-  if(t.id==='set-key')$('#set-key-err').hidden=true;
 });
 document.addEventListener('change',async e=>{
   const t=e.target;const file=t.files&&t.files[0];if(!file)return;
@@ -926,8 +933,41 @@ document.addEventListener('drop',e=>{const c=curChapter();const id=e.dataTransfe
 wideMQ.addEventListener('change',()=>renderAll());
 window.addEventListener('resize',()=>{const t=topItem();if(t&&t.k==='highlight')hlSetup()});
 
+/* ---------- 휴대폰 '뒤로' 버튼 ----------
+   앱 안의 단계마다 브라우저 기록을 하나씩 쌓아 두고, 뒤로를 누르면 한 단계씩 되돌린다.
+   단계: 확인 문구·고치기 같은 임시 상태 → 열린 화면(상세·줍기·설정…) → 서랍 안/책 목차 → 다른 탭 → 오늘.
+   오늘 화면에서는 한 번 누르면 안내만 하고, 2.5초 안에 한 번 더 누르면 앱을 닫는다.
+   (크롬은 사용자가 누르지 않은 상태에서 쌓은 기록을 건너뛰므로, 기록은 터치·클릭 직후에 쌓는다) */
+const nav={hist:0,ignore:false,exitAt:0};
+function transient(){return !!(ui.editing||ui.delAsk||ui.pick||ui.resetAsk||ui.drawerEdit||ui.drawerDelAsk||ui.newDrawerFor||ui.restore)}
+function appDepth(){return (transient()?1:0)+ui.stack.length+(ui.tab==='drawer'&&ui.drawer?1:0)+(ui.tab==='book'&&ui.pid?1:0)+(ui.tab!=='home'?1:0)}
+function navSync(){
+  const target=appDepth()+1;   // +1 = 오늘 화면에서 종료를 한 번 막아 주는 칸
+  if(nav.hist>target){const n=nav.hist-target;nav.hist=target;nav.ignore=true;history.go(-n)}
+  else while(nav.hist<target){history.pushState({il:nav.hist+1},'');nav.hist++}
+}
+function clearTransient(){ui.editing=false;ui.delAsk=false;ui.pick=false;ui.resetAsk=null;ui.drawerEdit=null;ui.drawerDelAsk=false;ui.newDrawerFor=null;ui.restore=null}
+function goBack(){
+  if(transient()){clearTransient();renderAll();return true}
+  if(ui.stack.length){ACT.back();return true}
+  if(ui.tab==='drawer'&&ui.drawer){ui.drawer=null;renderAll();return true}
+  if(ui.tab==='book'&&ui.pid){ui.pid=null;renderAll();return true}
+  if(ui.tab!=='home'){ui.tab='home';renderAll();$('#view').scrollTop=0;return true}
+  return false;
+}
+window.addEventListener('popstate',()=>{
+  if(nav.ignore){nav.ignore=false;return}
+  nav.hist=Math.max(0,nav.hist-1);
+  if(goBack()){navSync();return}
+  if(Date.now()-nav.exitAt<2500){history.back();return}   // 두 번째: 앱 닫기
+  nav.exitAt=Date.now();toast('뒤로 버튼을 한 번 더 누르면 일인일서를 닫아요');
+  navSync();
+});
+document.addEventListener('click',()=>setTimeout(navSync,0));
+document.addEventListener('change',()=>setTimeout(navSync,300));
+
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__il={state:()=>S,ui,wrap,caption,sourceLine,resurface,photoGet,photoPut,pickHighlighted,ocrWorker,strokeMask,ocrCrop,hlRead};
+window.__il={state:()=>S,ui,wrap,caption,sourceLine,resurface,photoGet,photoPut,pickHighlighted,ocrWorker,strokeMask,ocrCrop,hlRead,nav,appDepth};
 renderAll();
 })();
 </script>
