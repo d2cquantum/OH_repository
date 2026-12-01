@@ -166,6 +166,8 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 .set-sec{margin-top:26px;padding-top:4px}
 .set-sec h3{font-family:var(--serif);font-size:16px;font-weight:600;margin:0 0 4px}
 .wide-only{display:none}
+.mfrag{background:var(--page);border:0.5px solid var(--rule);border-radius:12px;padding:18px 18px 14px;margin-top:14px}
+.mpaper{margin-top:14px;min-height:230px;font-family:var(--serif);font-size:16px;line-height:32px;padding:0 16px 16px;background-color:var(--page);background-image:linear-gradient(to bottom,transparent 31px,var(--rule) 31px);background-size:100% 32px;background-position:0 0;background-attachment:local}
 .linkhead{display:flex;align-items:center;gap:8px}
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .shot{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -213,7 +215,7 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
     <button class="tab" data-act="tab" data-tab="drawer">서랍</button>
     <button class="plus" data-act="capture" aria-label="조각 줍기">+</button>
     <button class="tab" data-act="tab" data-tab="card">카드</button>
-    <button class="tab" data-act="tab" data-tab="book">책</button>
+    <button class="tab" data-act="tab" data-tab="margin">여백</button>
   </nav>
   <section class="layer" id="layer" hidden></section>
   <div class="toast" id="toast" role="status" hidden></div>
@@ -239,6 +241,8 @@ const pad=n=>String(n).padStart(2,'0');
 const fd=iso=>{const d=new Date(iso);return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`};
 const ft=iso=>{const d=new Date(iso);const h=d.getHours();return `${h<12?'오전':'오후'} ${h%12||12}:${pad(d.getMinutes())}`};
 const DOW='일월화수목금토';
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dayLabel=k=>{const [y,m,d]=k.split('-').map(Number);const x=new Date(y,m-1,d);return `${y}.${pad(m)}.${pad(d)} ${DOW[x.getDay()]}요일`};
 const byNew=(a,b)=>new Date(b.date)-new Date(a.date);
 const pageLabel=p=>!p?'':(/^\d+$/.test(p)?'p.'+p:p);
 const trunc=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
@@ -267,18 +271,22 @@ function seed(){
       {id:'sc1',title:'창가의 나무',blocks:[{t:'p',text:'창가에 둔 화분은 철사를 따라 천천히 몸을 틀었다. 나는 그것이 자라는 속도를 한 번도 본 적이 없다.'},{t:'q',fid:'s1'},{t:'p',text:'어쩌면 글도 그렇게 자라는지 모른다. 보지 않는 사이에, 조금씩.'}]},
       {id:'sc2',title:'리스본의 오후',blocks:[{t:'q',fid:'s5'}]}
     ]}
+  ],margins:[
+    {id:'sm1',day:dayKey(new Date(Date.now()-3*864e5)),fid:'s7',text:'오늘 하루, 부끄러울 일을 하나도 하지 않았다고는 못 하겠다.\n그래도 하늘을 한 번은 올려다봤다.',at:ago(3,23,10)}
   ]};
 }
-function fresh(){return {v:1,sample:false,lastBackup:null,drawers:[],fragments:[],books:[]}}
-// 서랍 기능 이전에 저장된 데이터·백업에 빈 서랍 목록을 채워 넣음
-function migrate(o){if(!Array.isArray(o.drawers))o.drawers=[];o.fragments.forEach(f=>{if(!Array.isArray(f.drawers))f.drawers=[]});return o}
+function fresh(){return {v:1,sample:false,lastBackup:null,drawers:[],fragments:[],books:[],margins:[]}}
+// 예전 데이터·백업에 새 항목(서랍, 여백)의 빈 목록을 채워 넣음
+// margins: 여백 탭의 글 {id, day:'YYYY-MM-DD', fid(꺼낸 조각), text, at(마지막 수정)}. 책(books)은 탭을 뺐지만 데이터는 그대로 둠
+function migrate(o){if(!Array.isArray(o.drawers))o.drawers=[];if(!Array.isArray(o.margins))o.margins=[];if(!Array.isArray(o.books))o.books=[];o.fragments.forEach(f=>{if(!Array.isArray(f.drawers))f.drawers=[]});return o}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&Array.isArray(o.fragments))return o}}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('이 기기에 저장하지 못했어요. 백업을 내보내 두세요.');return false}}
 // 예전 버전에서 넣었을 수 있는 Claude API 키는 더 쓰지 않으므로 지운다
 try{localStorage.removeItem('il-api-key')}catch(e){}
 
 let S=migrate(load()||seed());
-const ui={tab:'home',dview:'drawers',drawer:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null};
+const ui={tab:'home',dview:'drawers',drawer:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null,mDrawer:'',mSkip:null};
+try{ui.mDrawer=localStorage.getItem('il-m-drawer')||''}catch(e){}
 const frag=id=>S.fragments.find(f=>f.id===id);
 
 /* ---------- photos (IndexedDB) ---------- */
@@ -330,6 +338,7 @@ function viewHome(){
   const needBackup=!S.sample&&mine>=5&&(!S.lastBackup||Date.now()-new Date(S.lastBackup)>30*864e5);
   return `<header class="bar"><span class="brand">손갈피</span><span class="row" style="gap:14px"><span class="meta">${now.getMonth()+1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일</span><button class="link" data-act="settings">설정</button></span></header>
   ${S.sample?`<div class="notice">처음 보이는 조각들은 예시예요. 둘러본 뒤 예시를 지우고 시작하세요.<div class="row"><button class="btn small primary" data-act="start-fresh">예시 지우고 시작</button></div></div>`:''}
+  ${S.fragments.length&&!S.margins.some(m=>m.day===dayKey()&&m.text.trim())?`<button class="notice" data-act="tab" data-tab="margin" style="display:block;width:100%;text-align:left">오늘의 여백이 비어 있어요. 서랍에서 조각 하나를 꺼내 두었어요 <span class="link">쓰러 가기</span></button>`:''}
   ${!ui.share&&shareHas(shareLoad())?`<div class="notice">공유하다 만 링크·스크린샷이 있어요.<div class="row"><button class="btn small primary" data-act="sh-open">이어서 쓰기</button></div></div>`:''}
   ${needBackup?`<div class="notice">한 달 넘게 백업하지 않았어요. 휴대폰을 바꾸거나 브라우저 데이터를 지우면 조각이 사라질 수 있어요.<div class="row"><button class="btn small" data-act="backup">지금 백업하기</button></div></div>`:''}
   <section class="hello"><span class="ring"></span><p class="ask">오늘은 무엇을<br>주웠나요</p><button class="btn" data-act="capture">조각 줍기</button></section>
@@ -480,11 +489,11 @@ function layerDetail(id){
     <p class="err" id="note-err" hidden>생각을 먼저 적어 주세요.</p>
     <div style="margin-top:8px"><button class="btn small" data-act="note-add" data-id="${esc(f.id)}">생각 덧붙이기</button></div>
     <p class="label">이 조각으로</p>
-    <div class="row"><button class="btn" data-act="to-card" data-id="${esc(f.id)}">인스타 카드 만들기</button><button class="btn" data-act="to-book" aria-expanded="${ui.pick}">짧은 책에 넣기</button></div>
-    ${picks}
+    <div class="row"><button class="btn" data-act="to-card" data-id="${esc(f.id)}">인스타 카드 만들기</button></div>
+    ${(()=>{const ms=S.margins.filter(m=>m.fid===f.id&&m.text.trim()).sort((a,b)=>new Date(b.at)-new Date(a.at));return ms.length?`<p class="label">여백에 쓴 글</p><div class="list">${ms.map(m=>`<button class="frag" data-act="m-open" data-id="${esc(m.id)}"><div class="frag-body"><p class="meta" style="margin:0 0 4px">${dayLabel(m.day)}</p><p class="ftext" style="margin:0">${esc(trunc(m.text.replace(/\n/g,' '),90))}</p></div></button>`).join('')}</div>`:''})()}
     ${used.length?`<p class="label">쓰인 곳</p>${used.map(u=>`<p class="meta" style="margin:4px 0">${esc(u)}</p>`).join('')}`:''}
     <hr>
-    ${ui.delAsk?`<p style="font-size:14px">이 조각을 지울까요? 책에 넣은 인용도 함께 빠지고, 되돌릴 수 없어요.</p><div class="row"><button class="btn small danger" data-act="del-yes" data-id="${esc(f.id)}">지우기</button><button class="btn small" data-act="del-no">그대로 두기</button></div>`:`<button class="meta" data-act="del-ask">이 조각 지우기</button>`}
+    ${ui.delAsk?`<p style="font-size:14px">이 조각을 지울까요? 되돌릴 수 없어요. 여백에 쓴 글은 남아요.</p><div class="row"><button class="btn small danger" data-act="del-yes" data-id="${esc(f.id)}">지우기</button><button class="btn small" data-act="del-no">그대로 두기</button></div>`:`<button class="meta" data-act="del-ask">이 조각 지우기</button>`}
     <datalist id="placelist">${recentPlaces().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
   return sheet(TYPES[f.type],`<button data-act="back">${isWide()?'닫기':'‹ 뒤로'}</button>`,ui.editing?SP:'<button data-act="edit">고치기</button>',body);
 }
@@ -539,6 +548,7 @@ function layerShare(){
   const body=`${l?`<div class="linkhead"><span class="chip ${yt?'clay':l.kind==='instagram'?'leaf':''}">${esc(linkLabel(l))}</span><span class="meta">${yt?'영상':l.kind==='instagram'?'게시물':'웹 페이지'}</span></div>`:''}
   ${yt&&!d.photos.length?`<img class="visual" src="${esc(ytThumb(l.id))}" alt="영상 대표 이미지" style="aspect-ratio:16/9;margin-top:12px">`:''}
   <label class="field"><span>링크</span><input type="text" id="sh-url" value="${esc(l?linkHref(l):'')}" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off"></label>
+  <div class="row" style="margin-top:8px"><button class="btn small" data-act="sh-paste">복사한 링크 붙여넣기</button></div>
   <p class="err" id="sh-url-err" hidden>링크 모양이 아니에요. https:// 로 시작하는 주소를 넣어 주세요.</p>
   ${yt?`<label class="field"><span>몇 분 몇 초부터</span><input type="text" data-share="timeText" value="${esc(d.timeText)}" placeholder="3:25"></label>${l.time==null?'<p class="hint">휴대폰 유튜브 앱의 공유 링크에는 시간이 빠져 있는 경우가 많아요. 감명받은 시간을 적어 두면 그 시간부터 다시 볼 수 있어요.</p>':''}`:''}
   ${l?`<label class="field"><span>제목 (선택)</span><input type="text" data-share="title" value="${esc(d.title)}" placeholder="${yt?'영상 제목':'게시물 제목이나 계정 이름'}"></label>`:''}
@@ -599,7 +609,7 @@ function layerSettings(){
 }
 function emptyPane(){
   if(ui.tab==='card'&&S.fragments.length)return sheet('미리보기','<span></span>','<span></span>',`<div style="max-width:440px;margin:0 auto">${cardPreviewInner()}</div>`);
-  const msg={home:'조각을 고르면 여기에 펼쳐져요.',drawer:'왼쪽에서 조각을 고르면 여기에 펼쳐져요.',book:'목차에서 장을 고르면 여기서 원고를 쓸 수 있어요.',card:'조각을 먼저 주워 주세요.'}[ui.tab];
+  const msg={home:'조각을 고르면 여기에 펼쳐져요.',drawer:'왼쪽에서 조각을 고르면 여기에 펼쳐져요.',book:'목차에서 장을 고르면 여기서 원고를 쓸 수 있어요.',margin:'지난 여백을 고르면 여기에서 다시 읽고 고칠 수 있어요.',card:'조각을 먼저 주워 주세요.'}[ui.tab];
   return `<div class="empty" style="margin:auto"><span class="ring"></span>${msg}</div>`;
 }
 // 같은 화면을 다시 그릴 때(버튼을 눌러 확인 문구가 나타나는 경우 등)는 스크롤 위치를 그대로 둔다
@@ -612,14 +622,60 @@ function renderLayer(){
   layerKey=key;
   if(!cur){L.hidden=!isWide();L.innerHTML=isWide()?emptyPane():'';L.className='layer';return}
   L.hidden=false;
-  L.innerHTML=cur.k==='detail'?layerDetail(cur.id):cur.k==='capture'?layerCapture():cur.k==='highlight'?layerHighlight():cur.k==='share'?layerShare():cur.k==='chapter'?layerChapter(cur):cur.k==='settings'?layerSettings():layerBookview(cur);
+  L.innerHTML=cur.k==='detail'?layerDetail(cur.id):cur.k==='capture'?layerCapture():cur.k==='highlight'?layerHighlight():cur.k==='share'?layerShare():cur.k==='margin'?layerMargin(cur.id):cur.k==='chapter'?layerChapter(cur):cur.k==='settings'?layerSettings():layerBookview(cur);
   L.className='layer'+(ui.entered?' enter':'');ui.entered=false;
   if(keep){const b=L.querySelector('.sbody');if(b)b.scrollTop=keep}
 }
 // 확인 버튼이 화면 밖에 있으면 보이는 곳까지 살짝 스크롤
 function reveal(sel){requestAnimationFrame(()=>{const el=document.querySelector(sel);if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})})}
+/* ---------- 여백: 하루 한 조각을 꺼내 그 옆에 적기 ----------
+   서랍에 담긴 조각 가운데 여백에 가장 오래 쓰지 않은 것을 하루 하나 꺼낸다(같은 날엔 같은 조각).
+   '다른 조각': 아직 적은 게 없으면 조각만 바꾸고, 적은 게 있으면 그 글은 남기고 새 여백을 연다. */
+function strHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function marginDrawer(){const d=ui.mDrawer;return d&&drawerOf(d)?d:''}
+function marginPool(){const d=marginDrawer();let l=S.fragments.filter(f=>d?f.drawers.includes(d):f.drawers.length);if(!l.length&&!d)l=S.fragments.slice();return l}
+function lastMarginAt(fid){let t=0;S.margins.forEach(m=>{if(m.fid===fid&&m.text.trim())t=Math.max(t,+new Date(m.at))});return t}
+function pickFragment(day,skip){const pool=marginPool().filter(f=>!skip.includes(f.id));if(!pool.length)return null;
+  pool.sort((a,b)=>lastMarginAt(a.id)-lastMarginAt(b.id)||strHash(day+a.id)-strHash(day+b.id));return pool[0].id}
+// 오늘의 여백(오늘 마지막으로 연 것). 없으면 조각을 골라 새로 만든다
+function todayMargin(){
+  const day=dayKey();let e=[...S.margins].reverse().find(m=>m.day===day);
+  if(!e){e={id:uid(),day,fid:pickFragment(day,[]),text:'',at:new Date().toISOString()};S.margins.push(e);save()}
+  else if((!e.fid||!frag(e.fid))&&!e.text.trim()){e.fid=pickFragment(day,[]);save()}
+  return e;
+}
+function marginFrag(f,withActions){
+  if(!f)return `<div class="mfrag"><p class="meta" style="margin:0">꺼낸 조각이 지워졌어요.</p></div>`;
+  return `<div class="mfrag"><p class="big ${f.type}" style="font-size:18px;margin:0 0 10px">${esc(f.text)}</p><p class="meta" style="margin:0">${esc(sourceLine(f)||fd(f.date))}${f.drawers.length?' · '+esc(f.drawers.map(id=>(drawerOf(id)||{}).name).filter(Boolean).join(', ')):''}</p>
+    ${withActions?`<div class="row" style="margin-top:12px;gap:16px"><button class="link" data-act="m-next">다른 조각 꺼내기</button><button class="link" data-act="open" data-id="${esc(f.id)}">조각 보기</button></div>`:''}</div>`;
+}
+function viewMargin(){
+  const now=new Date();
+  const head=`<header class="bar"><span class="brand">여백</span><span class="meta">${now.getMonth()+1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일</span></header>`;
+  if(!S.fragments.length)return head+`<div class="empty"><span class="ring"></span>조각을 주우면 날마다 하나씩 꺼내 드려요.<br>그 옆 여백에 오늘의 생각을 적어 보세요.<div style="margin-top:16px"><button class="btn" data-act="capture">조각 줍기</button></div></div>`;
+  const e=todayMargin();const f=e.fid?frag(e.fid):null;
+  const chips=S.drawers.length?`<div class="chips" style="margin-top:12px"><button class="chip" data-act="m-drawer" data-d="" aria-pressed="${!marginDrawer()}">모든 서랍</button>${S.drawers.map(d=>`<button class="chip" data-act="m-drawer" data-d="${esc(d.id)}" aria-pressed="${marginDrawer()===d.id}">${esc(d.name)}</button>`).join('')}</div>`:'';
+  const past=S.margins.filter(m=>m!==e&&m.text.trim()).sort((a,b)=>new Date(b.at)-new Date(a.at));
+  return `${head}
+    <p class="hint" style="margin-top:2px">서랍에서 오늘의 조각을 하나 꺼냈어요. 그 옆 여백에 떠오르는 대로 적어 보세요.</p>
+    ${chips}
+    ${marginFrag(f,true)}
+    <textarea id="m-text" class="auto-h mpaper" data-margin="${esc(e.id)}" rows="7" placeholder="오늘은 어떤 생각이 드나요? 적는 대로 저장돼요.">${esc(e.text)}</textarea>
+    <p class="meta" id="m-saved" style="margin-top:6px;min-height:18px">${e.text.trim()?'저장됨 · '+ft(e.at):''}</p>
+    ${past.length?`<p class="label">지난 여백</p><div class="list">${past.map(m=>{const pf=frag(m.fid);return `<button class="frag" data-act="m-open" data-id="${esc(m.id)}"><div class="frag-body"><p class="meta" style="margin:0 0 4px">${dayLabel(m.day)}</p><p class="ftext" style="margin:0 0 6px">${esc(trunc(m.text.replace(/\n/g,' '),90))}</p><p class="meta" style="margin:0">${pf?'곁에 둔 조각 · '+esc(trunc(pf.text.replace(/\n/g,' / '),34)):'지운 조각'}</p></div></button>`}).join('')}</div>`:''}`;
+}
+function layerMargin(id){
+  const m=S.margins.find(x=>x.id===id);if(!m)return emptyPane();
+  const body=`${marginFrag(m.fid?frag(m.fid):null,false)}
+    <textarea class="auto-h mpaper" data-margin="${esc(m.id)}" rows="7">${esc(m.text)}</textarea>
+    <p class="meta" style="margin-top:6px">마지막 수정 · ${fd(m.at)} ${ft(m.at)}</p>
+    <hr>
+    ${ui.resetAsk==='margin'?`<p style="font-size:14px">이 여백의 글을 지울까요? 되돌릴 수 없어요.</p><div class="row"><button class="btn small danger" data-act="m-del" data-id="${esc(m.id)}">지우기</button><button class="btn small" data-act="reset-no">그대로 두기</button></div>`:`<button class="meta" data-act="m-del-ask">이 여백 지우기</button>`}`;
+  return sheet(dayLabel(m.day),`<button data-act="back">${isWide()?'닫기':'‹ 뒤로'}</button>`,SP,body);
+}
+let marginTimer=null;
 function renderView(){
-  $('#view').innerHTML=ui.tab==='home'?viewHome():ui.tab==='drawer'?viewDrawer():ui.tab==='card'?cardControls():viewBook();
+  $('#view').innerHTML=ui.tab==='home'?viewHome():ui.tab==='drawer'?viewDrawer():ui.tab==='card'?cardControls():ui.tab==='margin'?viewMargin():viewBook();
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.tab===ui.tab));
 }
 function renderAll(){renderView();renderLayer();afterRender()}
@@ -1030,7 +1086,14 @@ const ACT={
   },
   back(){if(ocrBusy){ocrStopped=true;ocrStop()}const was=ui.stack.pop();if(was&&was.k==='highlight'){const tgt=ui.hl&&ui.hl.target;ui.hl=null;if(tgt!=='share'){ui.draft=newDraft();push({k:'capture'});ui.entered=false}}ui.pick=false;ui.delAsk=false;ui.editing=false;ui.justRead=null;ui.resetAsk=null;ui.restore=null;renderAll()},
   open(el){push({k:'detail',id:el.dataset.id});renderAll()},
-  'link-start'(){ui.share=ui.share||shareLoad()||shareNew();ui.stack.pop();push({k:'share'});ui.entered=false;renderAll();setTimeout(()=>{const t=$('#sh-url');if(t&&!t.value)t.focus()},50)},
+  'link-start'(){
+    ui.share=ui.share||shareLoad()||shareNew();
+    // 유튜브·인스타에서 '링크 복사'를 해 두었으면 바로 채움 (공유 메뉴에 손갈피가 안 보일 때의 지름길)
+    if(!ui.share.link&&navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{
+      const u=(String(t||'').match(/https?:\/\/[^\s<>"']+/i)||[])[0];const l=u&&parseLink(u);
+      if(l&&ui.share&&!ui.share.link){ui.share.link=l;if(l.time!=null)ui.share.timeText=fmtT(l.time);shareSave();renderLayer();afterRender();toast('복사해 둔 링크를 넣었어요')}
+    }).catch(()=>{});
+    ui.stack.pop();push({k:'share'});ui.entered=false;renderAll();setTimeout(()=>{const t=$('#sh-url');if(t&&!t.value)t.focus()},50)},
   'sh-open'(){ui.share=shareLoad();if(!ui.share){renderAll();return}push({k:'share'});renderAll()},
   'sh-type'(el){ui.share.type=el.dataset.v;shareSave();renderLayer();afterRender()},
   'sh-drawer'(el){const a=ui.share.drawers,id=el.dataset.d;const i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);shareSave();el.setAttribute('aria-pressed',i<0)},
@@ -1098,7 +1161,31 @@ const ACT={
   'wipe-ask'(){ui.resetAsk='all';renderLayer();reveal('[data-act="wipe-yes"]')},
   'wipe-yes'(){wipe(false).then(()=>toast('모두 지웠어요'))},
   'load-sample'(){if(S.fragments.length&&!S.sample){ui.resetAsk='all';renderLayer();toast('지금 조각을 지운 뒤에 예시를 볼 수 있어요');return}wipe(true)},
-  'reset-no'(){ui.resetAsk=null;renderAll()}
+  'reset-no'(){ui.resetAsk=null;renderAll()},
+  'm-next'(){
+    const e=todayMargin();const day=dayKey();
+    ui.mSkip=(ui.mSkip&&ui.mSkip.day===day?ui.mSkip:{day,ids:[]});if(e.fid)ui.mSkip.ids.push(e.fid);
+    let fid=pickFragment(day,ui.mSkip.ids);if(!fid){ui.mSkip.ids=e.fid?[e.fid]:[];fid=pickFragment(day,ui.mSkip.ids)}
+    if(!fid){toast('꺼낼 다른 조각이 없어요');return}
+    if(e.text.trim()){S.margins.push({id:uid(),day,fid,text:'',at:new Date().toISOString()});toast('앞의 글은 지난 여백에 남겨 두었어요')}else e.fid=fid;
+    save();renderView();afterRender();
+  },
+  'm-drawer'(el){
+    ui.mDrawer=el.dataset.d;try{localStorage.setItem('il-m-drawer',ui.mDrawer)}catch(e){}
+    const e=todayMargin();if(!e.text.trim()){e.fid=pickFragment(dayKey(),[]);ui.mSkip=null;save()}
+    else if(!marginPool().some(f=>f.id===e.fid))toast('오늘 쓴 글이 있어서 조각은 그대로 두었어요. 다른 조각 꺼내기를 누르면 이 서랍에서 꺼내요');
+    renderView();afterRender();
+  },
+  'm-open'(el){push({k:'margin',id:el.dataset.id});renderAll()},
+  'm-del-ask'(){ui.resetAsk='margin';renderLayer();afterRender();reveal('[data-act="m-del"]')},
+  'm-del'(el){S.margins=S.margins.filter(m=>m.id!==el.dataset.id);save();ui.resetAsk=null;ui.stack.pop();renderAll();toast('여백을 지웠어요')},
+  async 'sh-paste'(){
+    let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+    const u=(t.match(/https?:\/\/[^\s<>"']+/i)||[])[0];
+    if(!u){toast(t?'복사한 내용에 링크가 없어요':'링크 칸을 길게 눌러 붙여넣기 해 주세요');const i=$('#sh-url');if(i)i.focus();return}
+    const l=parseLink(u);if(!l){toast('링크 모양이 아니에요');return}
+    ui.share.link=l;if(l.time!=null)ui.share.timeText=fmtT(l.time);shareSave();renderLayer();afterRender();toast('링크를 붙여 넣었어요');
+  }
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(fn){e.preventDefault();fn(el,e)}});
 document.addEventListener('input',e=>{
@@ -1111,6 +1198,10 @@ document.addEventListener('input',e=>{
   if(t.id==='caption')ui.card.caption=t.value;
   if(t.id==='note-input')$('#note-err').hidden=true;
   if(t.id==='new-book')$('#new-book-err').hidden=true;
+  if(t.dataset.margin){   // 여백: 적는 대로 저장 (0.4초 모아서)
+    const m=S.margins.find(x=>x.id===t.dataset.margin);
+    if(m){m.text=t.value;m.at=new Date().toISOString();clearTimeout(marginTimer);marginTimer=setTimeout(()=>{save();const s=$('#m-saved');if(s)s.textContent=m.text.trim()?'저장됨 · '+ft(m.at):''},400)}
+  }
   if(t.dataset.share&&ui.share){ui.share[t.dataset.share]=t.value;shareSave()}
   if(t.id==='sh-url'){$('#sh-url-err').hidden=true}
 });
