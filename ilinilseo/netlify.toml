@@ -1,4 +1,4 @@
-# 갈피 전용 Netlify 사이트 설정
+# 손갈피 전용 Netlify 사이트 설정
 # Netlify 사이트의 Base directory = ilinilseo 일 때 이 파일을 읽습니다. (통합 사이트 skupricemonitoring은 루트 netlify.toml을 씀)
 
 [build]
