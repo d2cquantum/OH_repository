@@ -13,6 +13,14 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# 앱 설치 정보(manifest): Netlify 기본값은 application/octet-stream이라 정식 형식으로 고정.
+# 안드로이드 크롬이 '앱 설치'(WebAPK, 공유 메뉴 등록 포함)를 만들 때 구글 서버가 이 파일을 읽는다.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
+
 # 플레이 스토어 앱(TWA)이 이 사이트의 주인임을 확인하는 파일 (PWABuilder로 앱을 만든 뒤 추가)
 [[headers]]
   for = "/.well-known/assetlinks.json"
