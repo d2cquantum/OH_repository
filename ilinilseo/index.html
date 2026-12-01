@@ -219,7 +219,7 @@ const OCR_URL='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.mi
 const PLATES={leaf:'#56704F',clay:'#A8795A',sea:'#56798A',dusk:'#78728C',sand:'#B8A27F'};
 const TYPES={quote:'구절',scene:'장면',thought:'생각'};
 const WEATHER=['맑음','흐림','비','눈','바람'];
-const HL_W=[0.022,0.034,0.05];
+const HL_W=[0.025,0.036,0.052];   // 형광펜 굵기(사진 너비 대비): 손가락으로 칠해도 줄이 잘 덮이도록 두껍게
 const wideMQ=matchMedia('(min-width:700px)');
 const isWide=()=>wideMQ.matches;
 
@@ -501,12 +501,15 @@ function layerCapture(){
 }
 function layerHighlight(){
   const h=ui.hl;if(!h)return emptyPane();
+  const box=h.mode!=='pen';
+  const modes=[['box','네모로 감싸기'],['pen','형광펜으로 칠하기']].map(([k,l])=>`<button data-act="hl-mode" data-v="${k}" aria-pressed="${(box?'box':'pen')===k}">${l}</button>`).join('');
   const lv=[['가늘게',0],['보통',1],['굵게',2]].map(([l,i])=>`<button data-act="hl-w" data-v="${i}" aria-pressed="${h.level===i}">${l}</button>`).join('');
-  const body=`<p class="hint" style="margin:0 0 12px">남기고 싶은 문장 위를 손가락으로 문질러 칠하세요.</p>
-  <div class="hl-wrap"><canvas id="hl-canvas" aria-label="형광펜을 칠할 사진"></canvas></div>
-  <div class="hl-tools"><div class="seg">${lv}</div><div class="row"><button class="btn small" data-act="hl-undo">되돌리기</button><button class="btn small" data-act="hl-clear">모두 지우기</button></div></div>
+  const body=`<div class="seg" style="margin-bottom:10px">${modes}</div>
+  <p class="hint" style="margin:0 0 12px">${box?'남기고 싶은 문장을 손가락으로 끌어 네모로 감싸세요. 네모 안의 글자를 모두 읽어요. 여러 개 그려도 돼요.':'남기고 싶은 문장 위를 손가락으로 문질러 칠하세요. 줄에 조금만 걸쳐도 그 줄을 읽어요.'}</p>
+  <div class="hl-wrap"><canvas id="hl-canvas" aria-label="${box?'네모를 그릴 사진':'형광펜을 칠할 사진'}"></canvas></div>
+  <div class="hl-tools">${box?'<span></span>':`<div class="seg">${lv}</div>`}<div class="row"><button class="btn small" data-act="hl-undo">되돌리기</button><button class="btn small" data-act="hl-clear">모두 지우기</button></div></div>
   <div class="status" id="hl-status" role="status"></div>
-  <div style="margin-top:10px"><button class="btn primary" id="hl-go" data-act="hl-read" style="width:100%">칠한 부분 읽어서 저장</button></div>
+  <div style="margin-top:10px"><button class="btn primary" id="hl-go" data-act="hl-read" style="width:100%">고른 부분 읽어서 저장</button></div>
   <p class="hint" style="text-align:center">사진은 이 폰 안에서만 읽어요. 처음 한 번은 글자 읽기 데이터를 받느라 조금 걸려요.</p>`;
   return sheet('형광펜','<button data-act="back">‹ 다시 고르기</button>','<button data-act="hl-manual">직접 쓰기</button>',body);
 }
@@ -659,11 +662,22 @@ function markPosted(f){f.posted=(f.posted||[]).concat(new Date().toISOString());
 
 /* ---------- highlighter ---------- */
 function fileToCanvas(file,max){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+// 표시(strokes)는 두 종류: 형광펜 {w, pts:[[x,y]…]} / 네모 {box:[x0,y0,x1,y1]} (모두 사진 좌표)
+const normBox=b=>[Math.min(b[0],b[2]),Math.min(b[1],b[3]),Math.max(b[0],b[2]),Math.max(b[1],b[3])];
 function hlPaint(ctx,scale,oy=0){
   const h=ui.hl;ctx.drawImage(h.img,0,-oy*scale,h.img.width*scale,h.img.height*scale);
-  ctx.save();ctx.globalCompositeOperation='multiply';ctx.strokeStyle='rgba(255,210,0,0.6)';ctx.lineCap='round';ctx.lineJoin='round';
-  h.strokes.forEach(s=>{ctx.lineWidth=s.w*scale;ctx.beginPath();s.pts.forEach((p,i)=>{const X=p[0]*scale,Y=(p[1]-oy)*scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});if(s.pts.length===1)ctx.lineTo(s.pts[0][0]*scale+0.1,(s.pts[0][1]-oy)*scale);ctx.stroke()});
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.lineCap='round';ctx.lineJoin='round';
+  h.strokes.forEach(s=>{
+    if(s.box){const [x0,y0,x1,y1]=normBox(s.box);ctx.fillStyle='rgba(255,210,0,0.32)';ctx.fillRect(x0*scale,(y0-oy)*scale,(x1-x0)*scale,(y1-y0)*scale);
+      ctx.strokeStyle='rgba(214,150,0,0.95)';ctx.lineWidth=Math.max(2,h.img.width*0.004*scale);ctx.strokeRect(x0*scale,(y0-oy)*scale,(x1-x0)*scale,(y1-y0)*scale);return}
+    ctx.strokeStyle='rgba(255,210,0,0.6)';ctx.lineWidth=s.w*scale;ctx.beginPath();s.pts.forEach((p,i)=>{const X=p[0]*scale,Y=(p[1]-oy)*scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});if(s.pts.length===1)ctx.lineTo(s.pts[0][0]*scale+0.1,(s.pts[0][1]-oy)*scale);ctx.stroke()});
   ctx.restore();
+}
+// 모든 표시를 덮는 세로 범위(+여유)
+function markBounds(){
+  const h=ui.hl;let y0=Infinity,y1=-Infinity,p=h.img.height*0.01;
+  h.strokes.forEach(s=>{if(s.box){const b=normBox(s.box);y0=Math.min(y0,b[1]);y1=Math.max(y1,b[3])}else{p=Math.max(p,s.w);s.pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])})}});
+  return {y0,y1,p};
 }
 function hlSetup(){
   const cv=$('#hl-canvas');const h=ui.hl;if(!cv||!h)return;
@@ -674,14 +688,18 @@ function hlSetup(){
   const dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr);
   h.view=cv.width/h.img.width;hlDraw();
   const pt=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*h.img.width,(e.clientY-b.top)/b.height*h.img.height]};
-  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}h.drawing={w:h.img.width*HL_W[h.level],pts:[pt(e)]};h.strokes.push(h.drawing);hlDraw();hlStatus('')};
-  cv.onpointermove=e=>{if(!h.drawing)return;h.drawing.pts.push(pt(e));hlDraw()};
-  cv.onpointerup=cv.onpointercancel=()=>{h.drawing=null};
+  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=pt(e);
+    h.drawing=h.mode==='pen'?{w:h.img.width*HL_W[h.level],pts:[p]}:{box:[p[0],p[1],p[0],p[1]]};h.strokes.push(h.drawing);hlDraw();hlStatus('')};
+  cv.onpointermove=e=>{const d=h.drawing;if(!d)return;const p=pt(e);if(d.box){d.box[2]=p[0];d.box[3]=p[1]}else d.pts.push(p);hlDraw()};
+  cv.onpointerup=cv.onpointercancel=()=>{const d=h.drawing;h.drawing=null;if(!d||!d.box)return;
+    d.box=normBox(d.box);
+    // 톡 누르기만 한 아주 작은 네모는 버림
+    if(d.box[2]-d.box[0]<h.img.width*0.03||d.box[3]-d.box[1]<h.img.height*0.008){h.strokes.splice(h.strokes.indexOf(d),1);hlDraw();hlStatus('손가락을 끌어서 네모를 그려 주세요.')}};
 }
 function hlDraw(){const cv=$('#hl-canvas');if(!cv||!ui.hl)return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);hlPaint(x,ui.hl.view)}
 function hlExport(maxSide,crop){
   const h=ui.hl;let oy=0,hh=h.img.height;const w=h.img.width;
-  if(crop){let y0=Infinity,y1=-Infinity,p=0;h.strokes.forEach(s=>{p=Math.max(p,s.w);s.pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])})});oy=Math.max(0,y0-p*1.6);hh=Math.min(h.img.height,y1+p*1.6)-oy}
+  if(crop){const m=markBounds();oy=Math.max(0,m.y0-m.p*1.6);hh=Math.min(h.img.height,m.y1+m.p*1.6)-oy}
   const s=Math.min(1,maxSide/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.max(1,Math.round(hh*s));
   hlPaint(c.getContext('2d'),s,oy);return c;
 }
@@ -705,19 +723,23 @@ function ocrWorker(onProgress){
   ocrWorker.log=onProgress;return ocrP;
 }
 function ocrStop(){if(ocrP){const p=ocrP;ocrP=null;p.then(w=>w.terminate()).catch(()=>{})}}
-// 칠한 자국을 이미지 좌표의 마스크로 그림
+// 표시를 판정 함수로: pen(x,y) = 형광펜 자국 위인지, boxes = 네모 목록
 function strokeMask(){
-  const h=ui.hl;const c=document.createElement('canvas');c.width=h.img.width;c.height=h.img.height;const x=c.getContext('2d');
-  x.strokeStyle='#000';x.lineCap='round';x.lineJoin='round';
-  h.strokes.forEach(s=>{x.lineWidth=s.w;x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(s.pts.length===1)x.lineTo(s.pts[0][0]+0.1,s.pts[0][1]);x.stroke()});
-  const d=x.getImageData(0,0,c.width,c.height).data;
-  return (X,Y)=>{X=Math.round(X);Y=Math.round(Y);if(X<0||Y<0||X>=c.width||Y>=c.height)return false;return d[(Y*c.width+X)*4+3]>0};
+  const h=ui.hl;const boxes=h.strokes.filter(s=>s.box).map(s=>normBox(s.box));
+  const pens=h.strokes.filter(s=>!s.box);let pen=null;
+  if(pens.length){
+    const c=document.createElement('canvas');c.width=h.img.width;c.height=h.img.height;const x=c.getContext('2d');
+    x.strokeStyle='#000';x.lineCap='round';x.lineJoin='round';
+    pens.forEach(s=>{x.lineWidth=s.w;x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(s.pts.length===1)x.lineTo(s.pts[0][0]+0.1,s.pts[0][1]);x.stroke()});
+    const d=x.getImageData(0,0,c.width,c.height).data;
+    pen=(X,Y)=>{X=Math.round(X);Y=Math.round(Y);if(X<0||Y<0||X>=c.width||Y>=c.height)return false;return d[(Y*c.width+X)*4+3]>0};
+  }
+  return {pen,boxes};
 }
-// 원본 사진(형광펜 없이)에서 칠한 줄 근처만 잘라 흑백·대비 보정 후 확대
+// 원본 사진(표시 없이)에서 표시한 줄 근처만 잘라 흑백·대비 보정 후 확대
 function ocrCrop(){
-  const h=ui.hl;let y0=Infinity,y1=-Infinity,p=0;
-  h.strokes.forEach(s=>{p=Math.max(p,s.w);s.pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])})});
-  const oy=Math.max(0,Math.floor(y0-p*1.5)),hh=Math.min(h.img.height,Math.ceil(y1+p*1.5))-oy;
+  const h=ui.hl;const m=markBounds();const p=m.p;
+  const oy=Math.max(0,Math.floor(m.y0-p*1.5)),hh=Math.min(h.img.height,Math.ceil(m.y1+p*1.5))-oy;
   const s=Math.min(2.5,Math.max(1,2000/h.img.width));
   const c=document.createElement('canvas');c.width=Math.round(h.img.width*s);c.height=Math.max(1,Math.round(hh*s));
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(h.img,0,oy,h.img.width,hh,0,0,c.width,c.height);
@@ -727,15 +749,31 @@ function ocrCrop(){
   return {canvas:c,oy,s};
 }
 function wordsOf(data){const out=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>out.push(l.words||[]))));return out}
-// 단어 상자 가운데 가로줄을 따라 점을 찍어, 형광펜에 덮인 비율이 높은 단어만 고름
-function pickHighlighted(lines,crop,inMask){
+// 고를 단어: 가운데가 네모 안에 있는 단어 + 형광펜이 단어 폭의 30% 이상 지나간 단어
+// (형광펜은 단어 높이의 위·가운데·아래 세 줄 중 어디든 걸치면 그 자리를 덮은 것으로 침 → 손가락으로 대충 칠해도 됨)
+function pickHighlighted(lines,crop,mark){
   const kept=[];
-  lines.forEach(words=>{
-    const sel=words.filter(w=>{const b=w.bbox;if(!b||!w.text.trim())return false;
-      const n=9;let hit=0;const yc=((b.y0+b.y1)/2)/crop.s+crop.oy;
-      for(let k=0;k<n;k++){const xx=(b.x0+(b.x1-b.x0)*(k+0.5)/n)/crop.s;if(inMask(xx,yc))hit++}
-      return hit/n>=0.45});
-    if(!sel.length)return;
+  // 고른 단어를 실제 줄 높이로 다시 묶는다: 기울어진 사진에서는 Tesseract가 한 줄을 여러 조각으로 나누고 순서를 섞기 때문
+  const pickWord=w=>{const b=w.bbox;if(!b||!w.text.trim())return false;
+      const X0=b.x0/crop.s,X1=b.x1/crop.s,Y0=b.y0/crop.s+crop.oy,Y1=b.y1/crop.s+crop.oy;
+      const cx=(X0+X1)/2,cy=(Y0+Y1)/2;
+      if(mark.boxes.some(q=>cx>=q[0]&&cx<=q[2]&&cy>=q[1]&&cy<=q[3]))return true;
+      if(!mark.pen)return false;
+      const n=9;let hit=0;const ys=[Y0+(Y1-Y0)*0.35,cy,Y0+(Y1-Y0)*0.65];
+      for(let k=0;k<n;k++){const xx=X0+(X1-X0)*(k+0.5)/n;if(ys.some(yy=>mark.pen(xx,yy)))hit++}
+      return hit/n>=0.35};
+  // Tesseract 줄 조각마다 고른 단어(조각 안의 순서는 그대로 — 글자 상자가 겹쳐서 위치로 정렬하면 순서가 섞임)
+  const cyOf=w=>(w.bbox.y0+w.bbox.y1)/2;
+  const segs=lines.map(ws=>ws.filter(pickWord)).filter(ws=>ws.length).map(ws=>({ws,cy:ws.map(cyOf).sort((a,b)=>a-b)[Math.floor(ws.length/2)],x0:Math.min(...ws.map(w=>w.bbox.x0))}));
+  if(!segs.length)return '';
+  const hAll=segs.flatMap(s=>s.ws.map(w=>w.bbox.y1-w.bbox.y0)).sort((a,b)=>a-b);const mh=hAll[Math.floor(hAll.length/2)]||1;
+  // 높이가 비슷한 조각끼리 한 줄로 묶고, 줄은 위에서 아래로, 조각은 왼쪽에서 오른쪽으로
+  const rows=[];
+  segs.sort((a,b)=>a.cy-b.cy).forEach(s=>{const r=rows[rows.length-1];if(r&&Math.abs(s.cy-r.cy)<mh*0.6){r.segs.push(s);r.cy=(r.cy+s.cy)/2}else rows.push({cy:s.cy,segs:[s]})});
+  // 겹친 조각에서 같은 글자가 두 번 나오면 하나만
+  const dup=(w,list)=>list.some(o=>o.text===w.text&&Math.abs((o.bbox.x0+o.bbox.x1)-(w.bbox.x0+w.bbox.x1))/2<(w.bbox.x1-w.bbox.x0)*0.6&&Math.abs(cyOf(o)-cyOf(w))<mh*0.6);
+  rows.forEach(row=>{
+    const sel=[];row.segs.sort((a,b)=>a.x0-b.x0).forEach(s=>s.ws.forEach(w=>{if(!dup(w,sel))sel.push(w)}));
     // 한국어는 Tesseract가 글자마다 단어로 쪼개는 일이 많아서, 실제 사진 속 간격이 넓을 때만 띄어 쓴다
     const hs=sel.map(w=>w.bbox.y1-w.bbox.y0).sort((a,b)=>a-b);const lh=hs[Math.floor(hs.length/2)]||1;
     let line=sel[0].text.trim();
@@ -764,7 +802,7 @@ async function findPage(worker){
 let ocrBusy=false,ocrStopped=false;
 async function hlRead(){
   const h=ui.hl;if(!h||ocrBusy)return;ocrStopped=false;
-  if(!h.strokes.length){hlStatus('먼저 남기고 싶은 부분을 형광펜으로 칠해 주세요.');return}
+  if(!h.strokes.length){hlStatus(h.mode==='pen'?'먼저 남기고 싶은 부분을 형광펜으로 칠해 주세요.':'먼저 남기고 싶은 부분을 네모로 감싸 주세요.');return}
   const go=$('#hl-go');go.disabled=true;ocrBusy=true;
   const show=t=>hlStatus(`<span class="dot"></span><span>${esc(t)}</span><button class="btn small" data-act="hl-stop" style="margin-left:auto">멈추기</button>`);
   show('글자 읽기 준비 중');
@@ -780,7 +818,7 @@ async function hlRead(){
     const {data}=await worker.recognize(crop.canvas,{},{blocks:true});
     if(ui.hl!==myHl||ocrStopped)return;
     const text=pickHighlighted(wordsOf(data),crop,strokeMask());
-    if(!text){hlStatus('칠한 부분에서 글자를 찾지 못했어요. 글자 위를 조금 더 넓게 칠하거나, 밝은 곳에서 반듯하게 다시 찍어 보세요. <button class="btn small" data-act="hl-manual">직접 쓰기</button>');go.disabled=false;return}
+    if(!text){hlStatus('고른 부분에서 글자를 찾지 못했어요. 문장을 조금 더 넉넉하게 감싸거나, 밝은 곳에서 반듯하게 다시 찍어 보세요. <button class="btn small" data-act="hl-manual">직접 쓰기</button>');go.disabled=false;return}
     let page='';try{page=await findPage(worker)}catch(e){}
     if(ui.hl!==myHl)return;
     const lb=lastBook();
@@ -888,6 +926,7 @@ const ACT={
   'ed-q'(el){const c=curChapter();if(!c)return;c.blocks.push({t:'q',fid:el.dataset.id});save();renderAll();toast('인용으로 넣었어요')},
   'ed-del'(el){const c=curChapter();c.blocks.splice(+el.dataset.i,1);save();renderAll()},
   'ed-up'(el){const c=curChapter();const i=+el.dataset.i;[c.blocks[i-1],c.blocks[i]]=[c.blocks[i],c.blocks[i-1]];save();renderAll()},
+  'hl-mode'(el){ui.hl.mode=el.dataset.v;try{localStorage.setItem('il-hl-mode',ui.hl.mode)}catch(e){}renderLayer();afterRender()},
   'hl-w'(el){ui.hl.level=+el.dataset.v;document.querySelectorAll('[data-act="hl-w"]').forEach(b=>b.setAttribute('aria-pressed',b===el))},
   'hl-undo'(){ui.hl.strokes.pop();hlDraw()},
   'hl-clear'(){ui.hl.strokes=[];hlDraw()},
@@ -918,7 +957,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
   const t=e.target;const file=t.files&&t.files[0];if(!file)return;
   if(t.id==='snap-cam'||t.id==='snap-album'){
-    try{const c=await fileToCanvas(file,2200);ui.hl={img:c,strokes:[],level:1,view:1};ui.stack.pop();push({k:'highlight'});ui.entered=false;renderAll()}catch(err){toast('사진을 읽지 못했어요')}
+    try{const c=await fileToCanvas(file,2200);let mode='box';try{mode=localStorage.getItem('il-hl-mode')||'box'}catch(e){}ui.hl={img:c,strokes:[],level:1,view:1,mode};ui.stack.pop();push({k:'highlight'});ui.entered=false;renderAll()}catch(err){toast('사진을 읽지 못했어요')}
   }else if(t.id==='cap-photo'){
     try{ui.draft.photo=(await fileToCanvas(file,1200)).toDataURL('image/jpeg',0.8);if(ui.draft.type==='thought')ui.draft.type='scene'}catch(err){toast('사진을 읽지 못했어요')}
     renderLayer();afterRender();
