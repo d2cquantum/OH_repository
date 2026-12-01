@@ -1,7 +1,7 @@
-// 갈피 서비스 워커: 오프라인에서도 앱이 열리도록 앱 파일과 글꼴만 캐시합니다.
+// 손갈피 서비스 워커: 오프라인에서도 앱이 열리도록 앱 파일과 글꼴만 캐시합니다.
 // 사용자 데이터(localStorage·IndexedDB)는 캐시와 무관합니다.
 // 앱 파일 구성을 바꾸면 CACHE 버전을 올리세요.
-const CACHE = 'il-v4';
+const CACHE = 'il-v5';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // 버전이 고정된 외부 파일: 글꼴, 형광펜 읽기 엔진(Tesseract.js·코어 wasm·한국어 데이터, 처음 읽을 때 jsDelivr에서 받음)
 // 오프라인에서도 읽을 수 있도록 캐시. 한국어 데이터는 Tesseract.js가 IndexedDB에도 따로 캐시함
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('il-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// 다른 앱의 '공유 → 갈피'(manifest share_target): 링크·글·사진을 받아 IndexedDB 'il-inbox'에 넣고 앱을 연다.
+// 다른 앱의 '공유 → 손갈피'(manifest share_target): 링크·글·사진을 받아 IndexedDB 'il-inbox'에 넣고 앱을 연다.
 // 받은 내용은 서버로 가지 않는다(이 POST는 서비스 워커가 받아서 끝냄).
 function inboxPut(item) {
   return new Promise((res, rej) => {

@@ -8,7 +8,7 @@
 | `household-budget/` | **우리집 가계부** (현재 주 작업 대상) | `/household-budget/` |
 | `sku-price-monitoring/` | 삼성 SKU 가격 모니터링 (서버리스 함수는 `sku-price-monitoring/netlify/functions/`) | `/sku-price-monitoring/` |
 | `chick-garden/` | 병아리 정원 — 식집사용 식물 관리 앱 (PWA: 반려식물 등록·양육 캘린더·앨범. 기본은 로컬 저장, `firebase-config.js`를 채우면 구글 로그인 가족 정원 동기화 — 설정은 `chick-garden/FAMILY_SETUP.md`). **별도 Netlify 사이트**(Base directory `chick-garden`, 설정 `chick-garden/netlify.toml`). 구조·데이터·확인 방법은 `chick-garden/README.md` | 자체 사이트 루트 `/` |
-| `ilinilseo/` | **갈피**(예전 이름 일인일서, 폴더 이름은 그대로) — 책 구절·풍경·생각·영상/게시물 링크를 줍고(사진 + 네모 형광펜 → 폰 안에서 Tesseract.js로 글자 읽기, 무료) 인스타 카드·짧은 책으로 엮는 PWA. 로컬 저장, 폴드 펼침 화면 2단. 플레이 스토어용 **별도 Netlify 사이트**(Base directory `ilinilseo`, 설정 `ilinilseo/netlify.toml`, 안내 `ilinilseo/STORE_SETUP.md`). 구조·데이터·확인 방법은 `ilinilseo/README.md` | `/ilinilseo/` + 자체 사이트 루트 `/` |
+| `ilinilseo/` | **손갈피**(예전 이름 일인일서, 폴더 이름은 그대로) — 책 구절·풍경·생각·영상/게시물 링크를 줍고(사진 + 네모 형광펜 → 폰 안에서 Tesseract.js로 글자 읽기, 무료) 인스타 카드·짧은 책으로 엮는 PWA. 로컬 저장, 폴드 펼침 화면 2단. 플레이 스토어용 **별도 Netlify 사이트**(Base directory `ilinilseo`, 설정 `ilinilseo/netlify.toml`, 안내 `ilinilseo/STORE_SETUP.md`). 구조·데이터·확인 방법은 `ilinilseo/README.md` | `/ilinilseo/` + 전용 사이트 https://songalpi.netlify.app |
 
 - 모든 앱은 Netlify 사이트 `skupricemonitoring` 하나로 배포됩니다 (루트 `netlify.toml`, publish = 저장소 루트 → 폴더명이 곧 주소).
 - 루트의 `netlify.toml`·`package.json`(가격 모니터링 함수 의존성)은 공용 설정이라 루트에 둡니다.

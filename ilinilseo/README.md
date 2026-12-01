@@ -1,10 +1,10 @@
-# 갈피 (폴더 `ilinilseo/`, 예전 이름 일인일서)
+# 손갈피 (폴더 `ilinilseo/`, 예전 이름 일인일서)
 
 책을 읽다가, 일상에서, 여행하다가 마음에 남은 구절·풍경·생각을 **조각**으로 줍고, 언제 어디서 주웠는지 남긴 뒤, 인스타그램 카드나 짧은 책으로 엮는 앱. 휴대폰 크롬에 설치해서 쓰는 PWA입니다.
 
-- **이름:** 갈피 (2026-12 "일인일서"에서 변경. 일인일서는 실제 책 제목이라 스토어 등록을 위해 바꿈). 폴더 이름과 저장소 키(`il-v1`, `il-photos` 등)는 저장된 데이터가 이어지도록 그대로 둠. 백업 파일은 `app:'galpi'`로 쓰고 `'ilinilseo'` 백업도 불러옴
+- **이름:** 손갈피 (2026-12 일인일서 → 갈피 → 손갈피. 일인일서는 실제 책 제목이라 스토어 등록을 위해 바꿈). 폴더 이름과 저장소 키(`il-v1`, `il-photos` 등)는 저장된 데이터가 이어지도록 그대로 둠. 백업 파일은 `app:'songalpi'`로 쓰고 `'galpi'`·`'ilinilseo'` 백업도 불러옴
 - 주소:
-  - **전용 사이트(플레이 스토어용):** Netlify 사이트를 Base directory `ilinilseo`로 만들면 이 폴더가 사이트 루트 `/` (설정은 이 폴더의 `netlify.toml`). 만드는 방법·데이터 옮기기·스토어 다음 단계는 [`STORE_SETUP.md`](STORE_SETUP.md)
+  - **전용 사이트(플레이 스토어용): https://songalpi.netlify.app** — Netlify 사이트 `songalpi`, Base directory `ilinilseo` → 이 폴더가 사이트 루트 `/` (설정은 이 폴더의 `netlify.toml`). 데이터 옮기기·스토어 다음 단계는 [`STORE_SETUP.md`](STORE_SETUP.md)
   - 통합 사이트: `https://skupricemonitoring.netlify.app/ilinilseo/` (옮기는 동안 계속 열림)
 - 빌드 단계 없음. `index.html` 한 파일에 HTML·CSS·JS가 모두 들어 있음. 모든 경로는 상대 경로
 - **저장:** 이 기기 안에만 (조각·책은 `localStorage`, 사진은 IndexedDB). 서버·로그인 없음
