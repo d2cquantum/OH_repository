@@ -1,0 +1,21 @@
+# 갈피 전용 Netlify 사이트 설정
+# Netlify 사이트의 Base directory = ilinilseo 일 때 이 파일을 읽습니다. (통합 사이트 skupricemonitoring은 루트 netlify.toml을 씀)
+
+[build]
+  publish = "."   # ilinilseo 폴더 자체를 사이트 루트(/)로 배포
+  # 이 폴더에 변경이 없으면 빌드를 건너뜀 (다른 앱만 고친 커밋은 배포 안 함)
+  # 단, 첫 빌드처럼 비교할 이전 커밋이 없거나 같은 커밋이면 항상 빌드 (종료 코드 0 = 건너뜀, 1 = 빌드)
+  ignore  = "[ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ."
+
+# 서비스 워커는 항상 새로 받게 (새 버전이 바로 반영되도록)
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# 플레이 스토어 앱(TWA)이 이 사이트의 주인임을 확인하는 파일 (PWABuilder로 앱을 만든 뒤 추가)
+[[headers]]
+  for = "/.well-known/assetlinks.json"
+  [headers.values]
+    Content-Type = "application/json"
+    Access-Control-Allow-Origin = "*"
