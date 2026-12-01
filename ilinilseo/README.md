@@ -27,6 +27,14 @@
     - 되돌리기(마지막 표시 하나), 모두 지우기 → **고른 부분 읽어서 저장** → 폰 안에서 고른 글자(+ 위·아래 여백의 쪽 번호)를 읽어 **바로 저장**하고 상세 화면에 "맞게 읽었는지 확인해 주세요 · 고치기"
   - 책 제목은 가장 최근에 주운 책으로 채움. 읽기에 실패하면 "직접 쓰기"를 누르면 사진을 붙인 채 직접 입력으로 넘어감
   - **직접 쓰기:** 구절/장면/생각, 사진(선택), 책·저자·쪽, 장소(최근 장소 자동완성), 날씨, 기분 한 단어, 태그. 시간은 자동
+  - **링크 붙여넣기:** 아래 '링크 줍기' 화면을 빈 채로 엶
+- **공유로 줍기 (링크 줍기):** 유튜브·인스타그램·브라우저 등에서 **공유 → 일인일서**(설치한 앱에서만 공유 메뉴에 뜸)
+  - 링크: 유튜브는 영상 id와 시간(`t=`, `start=`, `1m30s` 모두)을 읽고, 시간이 없으면 "몇 분 몇 초부터" 칸에 적게 함(`3:25`, `3분 25초`, `205` 모두 됨). 인스타그램은 게시물·릴스 주소에서 추적 꼬리표(`?igsh=`)를 떼어 냄. 그 밖의 주소는 웹 링크
+  - 공유 제목(유튜브는 보통 영상 제목)은 '제목'에, 링크 말고 함께 온 글은 '남길 글'에
+  - **스크린샷:** 같이 공유하거나 15분 안에 이어서 공유하면 한 조각으로 합침(최대 6장, 첫 장이 대표 사진). **글 고르기**를 누르면 네모 형광펜 화면이 열리고, 고른 글은 새 조각이 아니라 '남길 글' 칸에 옮겨 적힘
+  - 스크린샷 없이 저장한 유튜브 조각은 영상 대표 이미지(`i.ytimg.com`)를 받아 사진으로 남김(못 받으면 주소만)
+  - 15분 안에 **다른 링크**가 오면 앞의 초안은 조각으로 저장하고 새로 시작. 15분 넘게 저장하지 않은 초안은 다음에 앱을 열 때 조각으로 저장(잃어버리지 않게). 닫기만 하면 오늘 화면에 "이어서 쓰기"가 뜸. 버리기는 확인 후 스크린샷까지 지움
+  - 영상의 음성·인스타그램 본문을 직접 가져오지는 않음(앱 밖의 내용이라 불가·약관 문제). 자막을 켠 스크린샷이나 캡션 스크린샷을 '글 고르기'로 읽는 방식
 - **서랍:** 서랍별(기본) · 시간(월별) · 책장(책별 구절) · 장소 · 태그
   - **서랍별:** 사용자가 만든 서랍(예: 삶의 기본 자세 / 성공을 위해서 / 자녀들에게 전해주고 싶은 이야기)을 서랍장처럼 순서대로 보여 줌(조각 수, 최근 조각 한 줄). 맨 아래 "아직 서랍에 넣지 않은 조각"
   - 새 서랍 만들기(이름 중복·빈 이름 막음, 추천 이름 칩), 서랍 안에서 이름 바꾸기·앞으로 옮기기·지우기(조각은 남음)
@@ -48,8 +56,11 @@
 
 - `localStorage['il-v1']` = `S` `{v:1, sample, lastBackup, drawers[], fragments[], books[]}`
   - 서랍 `drawers[]`: `{id, name}`. 배열 순서가 서랍 순서
-  - 조각 `fragments[]`: `{id, type:'quote'|'scene'|'thought', text, book?:{title,author,page}, place, date(ISO), weather, mood, tags[], drawers[서랍 id], notes[{date,text}], photo(사진 id|null), plate(사진 없는 장면의 색), posted[ISO], auto?(형광펜으로 읽음), owner:null, visibility:'private'}`
+  - 조각 `fragments[]`: `{id, type:'quote'|'scene'|'thought', text, book?:{title,author,page}, place, date(ISO), weather, mood, tags[], drawers[서랍 id], notes[{date,text}], photo(사진 id|null), photos[그 밖의 스크린샷 id], link(null | {kind:'youtube'|'instagram'|'web', url, id?, time?(초), title?, thumb?}), plate(사진 없는 장면의 색), posted[ISO], auto?(형광펜으로 읽음), owner:null, visibility:'private'}`
+    - 링크가 있는 조각의 출처 줄(`sourceLine`)은 `YouTube · 제목 · 3:25`처럼 표시되고, 상세의 버튼은 그 시간부터 여는 주소(`youtu.be/ID?t=초`)
   - 서랍 기능 이전 데이터·백업은 `migrate()`가 `drawers: []`를 채움
+- 공유받은 것: `sw.js`가 `POST ./share`(manifest `share_target`, multipart: `title`·`text`·`url`·`images`)를 받아 IndexedDB `il-inbox`/`items`에 넣고 `./?share=1`로 앱을 엶 → `checkInbox()`가 꺼내 `shareIntake()`로 초안에 합침. 서버로는 아무것도 가지 않음
+- `localStorage['il-share-draft']`: 공유 초안 `{at, link, title, text, timeText, type, photos[], drawers[]}` (사진은 IndexedDB `il-photos`에 `sh…` id로)
     - `owner`·`visibility`는 나중에 여러 사람이 조각과 글을 공유하는 기능을 위한 자리 (지금은 항상 `null`/`private`)
   - 책 `books[]`: `{id, title, chapters[{id, title, blocks[{t:'p', text} | {t:'q', fid}]}]}`. 인용 블록은 조각 id만 들고 있어서 조각을 고치면 책에도 반영
 - `localStorage['il-api-key']`: 예전 버전의 Claude API 키 자리. 지금은 쓰지 않고, 앱을 열 때 지움
@@ -78,10 +89,11 @@
 5. 직접 쓰기 저장 → 상세 → 고치기 → 덧붙인 생각 → 책에 넣기 → 책 미리보기
 6. 카드 세 가지 모양 그리기, 이미지 저장
 7. 백업 내보내기 → 모든 데이터 지우기 → 불러오기로 조각·사진 복원
+8. 공유: localhost에서 `navigator.serviceWorker.register('sw.js')` 후 `fetch('share', {method:'POST', body: FormData})`로 유튜브 링크(시간 있음·없음)·인스타그램 링크·스크린샷을 보내고 `__il.checkInbox()` → 링크와 스크린샷이 한 초안으로 합쳐지는지, '글 고르기' 결과가 '남길 글'에 들어가는지, 저장 후 상세 버튼이 `youtu.be/ID?t=초`인지, 다른 링크가 오면 앞의 것이 조각으로 저장되는지, 15분 지난 초안이 다음 열 때 저장되는지
 
 ## 다음 할 일 (후보)
 
-- 갤러리·카메라 앱에서 사진을 바로 **공유하기 → 일인일서** (manifest `share_target` POST + 서비스 워커)
+- 유튜브 자막 자동 가져오기(그 시간부터 30초): 서버 함수가 필요하고 유튜브 비공식 경로라 막힐 수 있음. 사용자 확인 후 시험
 - 장소 자동 입력 (GPS → 주소 변환은 외부 서비스가 필요하므로 사용자 확인 후)
 - 짧은 책 PDF·ePub 내보내기
 - 여러 사람이 쓰기: Firebase 로그인 + Firestore 공유 (`chick-garden`의 가족 정원 방식 참고)
