@@ -1,7 +1,7 @@
 // 손갈피 서비스 워커: 오프라인에서도 앱이 열리도록 앱 파일과 글꼴만 캐시합니다.
 // 사용자 데이터(localStorage·IndexedDB)는 캐시와 무관합니다.
 // 앱 파일 구성을 바꾸면 CACHE 버전을 올리세요.
-const CACHE = 'il-v5';
+const CACHE = 'il-v6';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 // 버전이 고정된 외부 파일: 글꼴, 형광펜 읽기 엔진(Tesseract.js·코어 wasm·한국어 데이터, 처음 읽을 때 jsDelivr에서 받음)
 // 오프라인에서도 읽을 수 있도록 캐시. 한국어 데이터는 Tesseract.js가 IndexedDB에도 따로 캐시함

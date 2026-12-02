@@ -372,26 +372,10 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTi
 // link: 공유로 주운 조각의 출처 {kind:'youtube'|'instagram'|'web', url, id?, time?(초), title?, thumb?}, photos: 첫 장(photo) 뒤의 스크린샷
 function frag0(o){return Object.assign({owner:null,visibility:'private',notes:[],tags:[],posted:[],photo:null,photos:[],link:null,weather:'',mood:'',place:'',drawers:[]},o)}
 function seed(){
-  return {v:1,sample:true,lastBackup:null,drawers:[
-    {id:'sd1',name:'삶의 기본 자세'},{id:'sd2',name:'성공을 위해서'},{id:'sd3',name:'자녀들에게 전해주고 싶은 이야기'}
-  ],fragments:[
-    frag0({id:'s2',type:'scene',text:'철사를 따라 천천히 몸을 튼 나무. 자라는 걸 본 적은 없는데, 늘 조금씩 달라져 있다.',place:'집, 현관 옆',date:ago(0,9,40),weather:'흐림',mood:'고요',tags:['식물','속도'],plate:'leaf',drawers:['sd1']}),
-    frag0({id:'s1',type:'quote',text:'우연이 스며들 수 있는 빈 공간을 남겨두는 것',book:{title:'일인일서',author:'',page:'71'},place:'집, 창가 의자',date:ago(2,15,12),weather:'맑음',tags:['여백','우연'],notes:[{date:ago(1,22,5),text:'빽빽하게 채우지 않기.'}],drawers:['sd1','sd3']}),
-    frag0({id:'s3',type:'quote',text:'모든 독자는 미래의 저자다',book:{title:'일인일서',author:'',page:'표지'},place:'동네 서점',date:ago(3,19,5),weather:'맑음',tags:['쓰기'],drawers:['sd2']}),
-    frag0({id:'s4',type:'thought',text:'오늘 밑줄 하나가 언젠가 첫 문장이 될지도 모른다.',place:'출근길 지하철',date:ago(5,8,21),weather:'비',mood:'설렘',tags:['쓰기'],drawers:['sd2']}),
-    frag0({id:'s7',type:'quote',text:'죽는 날까지 하늘을 우러러\n한 점 부끄럼이 없기를',book:{title:'하늘과 바람과 별과 시',author:'윤동주',page:''},place:'도서관 3층',date:ago(21,14,2),weather:'맑음',tags:['시'],drawers:['sd1','sd3']}),
-    frag0({id:'s6',type:'scene',text:'해보다 수평선이 먼저 밝아졌다. 바람이 차서 손이 곱았다.',place:'제주, 성산',date:ago(57,6,48),weather:'바람',tags:['여행','바다'],plate:'sea',posted:[ago(55,21,0)]}),
-    frag0({id:'s5',type:'scene',text:'골목 끝에서 노란 트램이 기울어진 채 올라왔다. 다들 멈춰 서서 사진을 찍었다.',place:'리스본, 알파마',date:lastYear(16,30),weather:'맑음',tags:['여행','리스본'],plate:'clay'})
-  ],shelves:[
-    {id:'sh1',name:'곁에 두는 책',books:['일인일서']}
-  ],books:[
-    {id:'sb1',title:'빈 공간에 대하여',chapters:[
-      {id:'sc1',title:'창가의 나무',blocks:[{t:'p',text:'창가에 둔 화분은 철사를 따라 천천히 몸을 틀었다. 나는 그것이 자라는 속도를 한 번도 본 적이 없다.'},{t:'q',fid:'s1'},{t:'p',text:'어쩌면 글도 그렇게 자라는지 모른다. 보지 않는 사이에, 조금씩.'}]},
-      {id:'sc2',title:'리스본의 오후',blocks:[{t:'q',fid:'s5'}]}
-    ]}
-  ],margins:[
-    {id:'sm1',day:dayKey(new Date(Date.now()-3*864e5)),fid:'s7',text:'오늘 하루, 부끄러울 일을 하나도 하지 않았다고는 못 하겠다.\n그래도 하늘을 한 번은 올려다봤다.',at:ago(3,23,10)}
-  ]};
+  // 처음 설치했을 때의 예시: 윤동주 《하늘과 바람과 별과 시》에서 주운 구절 하나
+  return {v:1,sample:true,lastBackup:null,drawers:[],fragments:[
+    frag0({id:'s1',type:'quote',text:'죽는 날까지 하늘을 우러러\n한 점 부끄럼이 없기를',book:{title:'하늘과 바람과 별과 시',author:'윤동주',page:''},date:ago(0,9,40),tags:['시'],auto:true})
+  ],shelves:[],books:[],margins:[]};
 }
 function fresh(){return {v:1,sample:false,lastBackup:null,drawers:[],shelves:[],fragments:[],books:[],margins:[]}}
 // 예전 데이터·백업에 새 항목(서랍, 여백)의 빈 목록을 채워 넣음
@@ -458,7 +442,7 @@ function viewHome(){
   const needBackup=!S.sample&&mine>=5&&(!S.lastBackup||Date.now()-new Date(S.lastBackup)>30*864e5);
   return `<header class="bar"><span class="brand">손갈피</span><span class="row" style="gap:14px"><span class="meta">${now.getMonth()+1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일</span><button class="link" data-act="settings">설정</button></span></header>
   ${samsungTip}
-  ${S.sample?`<div class="notice">처음 보이는 조각들은 예시예요. 둘러본 뒤 예시를 지우고 시작하세요.<div class="row"><button class="btn small primary" data-act="start-fresh">예시 지우고 시작</button></div></div>`:''}
+  ${S.sample?`<div class="notice">처음 보이는 조각은 예시예요. 둘러본 뒤 예시를 지우고 시작하세요.<div class="row"><button class="btn small primary" data-act="start-fresh">예시 지우고 시작</button></div></div>`:''}
   ${S.fragments.length&&!S.margins.some(m=>m.day===dayKey()&&m.text.trim())?`<button class="notice" data-act="tab" data-tab="margin" style="display:block;width:100%;text-align:left">오늘의 여백이 비어 있어요. 서랍에서 조각 하나를 꺼내 두었어요 <span class="link">쓰러 가기</span></button>`:''}
   ${!ui.share&&shareHas(shareLoad())?`<div class="notice">공유하다 만 링크·스크린샷이 있어요.<div class="row"><button class="btn small primary" data-act="sh-open">이어서 쓰기</button></div></div>`:''}
   ${needBackup?`<div class="notice">한 달 넘게 백업하지 않았어요. 휴대폰을 바꾸거나 브라우저 데이터를 지우면 조각이 사라질 수 있어요.<div class="row"><button class="btn small" data-act="backup">지금 백업하기</button></div></div>`:''}
@@ -471,7 +455,6 @@ function groupBy(list,keyFn){const m=new Map();list.forEach(f=>{const k=keyFn(f)
 const NONE='__none';
 // 카드 기능은 잠시 잠가 둠 (코드는 남겨 두고 들어가는 길만 막음). 다시 열려면 false로.
 const CARD_LOCKED=true;
-const SUGGEST=['삶의 기본 자세','성공을 위해서','자녀들에게 전해주고 싶은 이야기','여행에서 배운 것','다시 읽고 싶은 문장'];
 const drawerOf=id=>S.drawers.find(d=>d.id===id);
 const inDrawer=(id)=>[...S.fragments].filter(f=>id===NONE?!f.drawers.length:f.drawers.includes(id)).sort(byNew);
 function drawerChips(f,act){
@@ -481,14 +464,12 @@ function drawerHome(){
   const rows=S.drawers.map((d,i)=>{const n=inDrawer(d.id).length;
     return `<button class="drawer${n?'':' empty-d'}" style="background:${SPINES[(i+2)%SPINES.length]}" data-act="drawer-open" data-d="${esc(d.id)}" aria-label="${esc(d.name)} 서랍 열기, 조각 ${n}"><span class="plate"><span class="dn">${i+1}</span><b>${esc(d.name)}</b></span><span class="pull" aria-hidden="true"></span><span class="dcount">${n?`조각 ${n}`:'비어 있음'}</span></button>`}).join('');
   const loose=inDrawer(NONE);
-  const sugg=SUGGEST.filter(s=>!S.drawers.some(d=>d.name===s));
   return `${S.drawers.length?`<div class="cabinet">${PLANT}${rows}</div>`:''}
     ${loose.length?`<button class="tray" data-act="drawer-open" data-d="${NONE}"><span>아직 서랍에 넣지 않은 조각</span><span class="meta">${loose.length}</span></button>`:''}
     ${S.drawers.length?'':`<p class="hint" style="margin-top:4px">주운 조각을 주제별 서랍에 나눠 담아 보세요. 한 조각을 여러 서랍에 넣을 수도 있어요.</p>`}
-    <label class="field" style="margin-top:22px"><span>새 서랍 만들기</span><input type="text" id="new-drawer" placeholder="예: 삶의 기본 자세"></label>
+    <label class="field" style="margin-top:22px"><span>새 서랍 만들기</span><input type="text" id="new-drawer" placeholder="예: 매일 기록, 인스타 모음"></label>
     <p class="err" id="new-drawer-err" hidden></p>
-    <div class="row" style="margin-top:10px"><button class="btn small" data-act="drawer-new">만들기</button></div>
-    ${sugg.length?`<p class="hint" style="margin-top:14px">이런 서랍은 어때요?</p><div class="chips" style="margin-top:6px">${sugg.map(s=>`<button class="chip" data-act="drawer-suggest" data-v="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>`:''}`;
+    <div class="row" style="margin-top:10px"><button class="btn small" data-act="drawer-new">만들기</button></div>`;
 }
 function drawerInside(id){
   const d=drawerOf(id);const l=inDrawer(id);const idx=S.drawers.indexOf(d);
@@ -1357,7 +1338,6 @@ const ACT={
   'book-close'(){ui.shelf=null;renderView();afterRender()},
   'drawer-close'(){ui.drawer=null;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender()},
   'drawer-new'(){const r=addDrawer($('#new-drawer').value);if(r.err){const e=$('#new-drawer-err');e.textContent=r.err;e.hidden=false;return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
-  'drawer-suggest'(el){const r=addDrawer(el.dataset.v);if(r.err){toast(r.err);return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
   'drawer-edit'(){ui.drawerEdit=ui.drawer;ui.drawerDelAsk=false;renderView();setTimeout(()=>{const t=$('#drawer-name');if(t)t.focus()},30)},
   'drawer-rename-cancel'(){ui.drawerEdit=null;renderView();afterRender()},
   'drawer-rename'(){const d=drawerOf(ui.drawer);const v=$('#drawer-name').value.trim().replace(/\s+/g,' ');const e=$('#drawer-name-err');
