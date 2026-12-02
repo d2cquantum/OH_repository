@@ -19,6 +19,7 @@
   --paper:#ECE5D7; --page:#FAF8F3; --ink:#2A2723; --ink-2:#5C5650; --pencil:#857F75;
   --rule:#D9CFBE; --chip:#E2D9C8; --clay:#9E6F45; --clay-soft:#E9DCCB; --leaf:#3E5A3A; --leaf-soft:#DFE6D9;
   --outside:#DDD4C4; --danger:#A3412F;
+  --cab:#C9B391; --cab-edge:#A88E6A; --front:#E8DAC3; --front-2:#DECDB1; --brass:#9E6F45;
   --serif:"Noto Serif KR","Nanum Myeongjo",serif;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
   color-scheme:light;
@@ -26,7 +27,8 @@
 @media (prefers-color-scheme:dark){:root{
   --paper:#1E1C19; --page:#272420; --ink:#ECE6DA; --ink-2:#C2BAAD; --pencil:#948D82;
   --rule:#3A352F; --chip:#34302A; --clay:#D3A57B; --clay-soft:#3A3027; --leaf:#A3BF9A; --leaf-soft:#2B3328;
-  --outside:#141311; --danger:#E08A78; color-scheme:dark}}
+  --outside:#141311; --danger:#E08A78;
+  --cab:#3B3128; --cab-edge:#2A231C; --front:#4A3E32; --front-2:#42372C; --brass:#C99A6E; color-scheme:dark}}
 html{height:100%}
 *,*::before,*::after{box-sizing:border-box}
 body{height:100%;margin:0;background:var(--outside);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;word-break:keep-all;-webkit-tap-highlight-color:transparent}
@@ -43,6 +45,9 @@ img{max-width:100%}
 .tab::after{content:"";width:4px;height:4px;border-radius:50%;background:transparent}
 .tab[aria-current="true"]{color:var(--ink);font-weight:500}
 .tab[aria-current="true"]::after{background:var(--clay)}
+.tab.locked{opacity:.5}
+.tab.locked::after{display:none}
+.tab .lk{width:8px;height:10px;margin-top:-1px}
 .plus{justify-self:center;width:46px;height:46px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:26px;line-height:1;display:grid;place-items:center}
 .layer{position:absolute;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .enter{animation:up .28s ease-out}
@@ -175,14 +180,24 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 .shot.add{position:relative;align-items:center;justify-content:center;height:200px;border:0.5px dashed var(--ink-2);border-radius:8px;color:var(--ink-2);font-size:13px;cursor:pointer}
 .gallery{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
 .gallery img{height:160px;border-radius:8px;border:0.5px solid var(--rule);flex:none}
-.chest{display:flex;flex-direction:column;gap:10px;margin-top:18px}
-.drawer{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--page);border:0.5px solid var(--rule);border-radius:10px;padding:16px 16px 16px 14px}
-.drawer .dn{font-family:var(--serif);font-size:13px;color:var(--pencil);min-width:14px;text-align:center;font-variant-numeric:tabular-nums}
-.drawer .dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.drawer b{font-family:var(--serif);font-weight:500;font-size:16px;line-height:1.5}
-.drawer .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drawer .handle{flex:none;width:26px;height:7px;border:1px solid var(--ink-2);border-radius:4px}
-.drawer.loose{background:transparent;border-style:dashed}
+/* 서랍장: 도서관 카드 목록함처럼 나무 몸통 + 서랍 앞판(이름표·손잡이). 누르면 서랍이 빠져나오고, 열면 조각이 서랍 안에서 올라옴 */
+.cabinet{margin-top:18px;background:var(--cab);border-radius:14px;padding:12px 12px 4px;box-shadow:inset 0 0 0 1px var(--cab-edge),0 14px 26px -18px rgba(50,35,20,.55)}
+.drawer{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;margin-bottom:10px;padding:16px 14px 14px;background:linear-gradient(var(--front),var(--front-2));border-radius:7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 0 var(--cab-edge),0 3px 6px -3px rgba(40,28,16,.35);transition:transform .24s ease,box-shadow .24s ease}
+.drawer .plate{display:flex;align-items:baseline;gap:8px;max-width:calc(100% - 56px);padding:6px 14px;background:var(--page);border:1px solid var(--cab-edge);border-radius:3px;box-shadow:0 0 0 3px var(--front-2),0 0 0 4px var(--cab-edge)}
+.drawer .plate .dn{font-family:var(--serif);font-size:12px;color:var(--pencil);font-variant-numeric:tabular-nums}
+.drawer .plate b{font-family:var(--serif);font-weight:500;font-size:15px;line-height:1.5;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drawer .pull{width:66px;height:13px;border-radius:2px 2px 13px 13px;background:var(--brass);box-shadow:inset 0 2px 0 rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.25)}
+.drawer .dcount{position:absolute;right:14px;bottom:9px;font-size:11px;color:var(--ink-2)}
+.drawer.empty-d .plate b{color:var(--pencil)}
+.drawer:active{transform:translateY(2px)}
+.drawer.opening{transform:translateY(10px) scale(1.02);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 18px -8px rgba(40,28,16,.45)}
+.tray{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;padding:14px 16px;border:1px dashed var(--cab-edge);border-radius:10px;background:transparent;text-align:left;font-family:var(--serif);font-size:15px;color:var(--ink-2)}
+/* 서랍 안: 열린 서랍 상자 안에서 조각이 차례로 올라옴 */
+.inside{margin-top:16px;background:var(--cab);border-radius:12px;padding:14px 12px 12px;box-shadow:inset 0 6px 10px -6px rgba(30,20,10,.45),inset 0 0 0 1px var(--cab-edge)}
+.inside .frag{animation:slipUp .42s cubic-bezier(.2,.8,.3,1) both;box-shadow:0 2px 4px -2px rgba(30,20,10,.3)}
+@keyframes slipUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+.inside .empty{color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer.opening{transition:none;transform:none}.inside .frag{animation:none}}
 .dtitle{font-family:var(--serif);font-size:20px;font-weight:600;margin:10px 0 8px;line-height:1.5}
 
 @media (min-width:700px){
@@ -214,7 +229,7 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
     <button class="tab" data-act="tab" data-tab="home">오늘</button>
     <button class="tab" data-act="tab" data-tab="drawer">서랍</button>
     <button class="plus" data-act="capture" aria-label="조각 줍기">+</button>
-    <button class="tab" data-act="tab" data-tab="card">카드</button>
+    <button class="tab locked" data-act="card-locked" aria-disabled="true" aria-label="카드 (잠김)">카드<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.5 5V3.6a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="1.2" y="5" width="7.6" height="6" rx="1.2" fill="currentColor"/></svg></button>
     <button class="tab" data-act="tab" data-tab="margin">여백</button>
   </nav>
   <section class="layer" id="layer" hidden></section>
@@ -355,6 +370,8 @@ function viewHome(){
 }
 function groupBy(list,keyFn){const m=new Map();list.forEach(f=>{const k=keyFn(f);if(!m.has(k))m.set(k,[]);m.get(k).push(f)});return m}
 const NONE='__none';
+// 카드 기능은 잠시 잠가 둠 (코드는 남겨 두고 들어가는 길만 막음). 다시 열려면 false로.
+const CARD_LOCKED=true;
 const SUGGEST=['삶의 기본 자세','성공을 위해서','자녀들에게 전해주고 싶은 이야기','여행에서 배운 것','다시 읽고 싶은 문장'];
 const drawerOf=id=>S.drawers.find(d=>d.id===id);
 const inDrawer=(id)=>[...S.fragments].filter(f=>id===NONE?!f.drawers.length:f.drawers.includes(id)).sort(byNew);
@@ -362,12 +379,12 @@ function drawerChips(f,act){
   return S.drawers.map(d=>`<button class="chip" data-act="${act}" data-d="${esc(d.id)}"${f?` data-id="${esc(f.id)}"`:''} aria-pressed="${(f?f.drawers:ui.draft.drawers).includes(d.id)}">${esc(d.name)}</button>`).join('');
 }
 function drawerHome(){
-  const rows=S.drawers.map((d,i)=>{const l=inDrawer(d.id);
-    return `<button class="drawer" data-act="drawer-open" data-d="${esc(d.id)}"><span class="dn">${i+1}</span><span class="dbody"><b>${esc(d.name)}</b><span class="meta">${l.length?`조각 ${l.length} · ${esc(trunc(l[0].text.replace(/\n/g,' '),28))}`:'아직 비어 있어요'}</span></span><span class="handle" aria-hidden="true"></span></button>`}).join('');
+  const rows=S.drawers.map((d,i)=>{const n=inDrawer(d.id).length;
+    return `<button class="drawer${n?'':' empty-d'}" data-act="drawer-open" data-d="${esc(d.id)}" aria-label="${esc(d.name)} 서랍 열기, 조각 ${n}"><span class="plate"><span class="dn">${i+1}</span><b>${esc(d.name)}</b></span><span class="pull" aria-hidden="true"></span><span class="dcount">${n?`조각 ${n}`:'비어 있음'}</span></button>`}).join('');
   const loose=inDrawer(NONE);
   const sugg=SUGGEST.filter(s=>!S.drawers.some(d=>d.name===s));
-  return `<div class="chest">${rows}
-    ${loose.length?`<button class="drawer loose" data-act="drawer-open" data-d="${NONE}"><span class="dn">·</span><span class="dbody"><b>아직 서랍에 넣지 않은 조각</b><span class="meta">조각 ${loose.length}</span></span><span class="handle" aria-hidden="true"></span></button>`:''}</div>
+  return `${S.drawers.length?`<div class="cabinet">${rows}</div>`:''}
+    ${loose.length?`<button class="tray" data-act="drawer-open" data-d="${NONE}"><span>아직 서랍에 넣지 않은 조각</span><span class="meta">${loose.length}</span></button>`:''}
     ${S.drawers.length?'':`<p class="hint" style="margin-top:4px">주운 조각을 주제별 서랍에 나눠 담아 보세요. 한 조각을 여러 서랍에 넣을 수도 있어요.</p>`}
     <label class="field" style="margin-top:22px"><span>새 서랍 만들기</span><input type="text" id="new-drawer" placeholder="예: 삶의 기본 자세"></label>
     <p class="err" id="new-drawer-err" hidden></p>
@@ -379,12 +396,13 @@ function drawerInside(id){
   const head=id===NONE?`<h2 class="dtitle">아직 서랍에 넣지 않은 조각</h2><p class="hint">조각을 눌러 상세에서 서랍을 골라 주세요.</p>`
     :ui.drawerEdit===id?`<label class="field" style="margin-top:6px"><span>서랍 이름</span><input type="text" id="drawer-name" value="${esc(d.name)}"></label><p class="err" id="drawer-name-err" hidden></p><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="drawer-rename">저장</button><button class="btn small" data-act="drawer-rename-cancel">취소</button></div>`
     :`<h2 class="dtitle">${esc(d.name)}</h2><div class="row" style="gap:14px"><button class="link" data-act="drawer-edit">이름 바꾸기</button>${idx>0?`<button class="link" data-act="drawer-up">앞으로 옮기기</button>`:''}${ui.drawerDelAsk?`<span class="meta">서랍을 지울까요? 조각은 남아요.</span><button class="btn small danger" data-act="drawer-del">지우기</button><button class="btn small" data-act="drawer-del-no">취소</button>`:`<button class="link" data-act="drawer-del-ask">서랍 지우기</button>`}</div>`;
-  return `${head}<div class="list" style="margin-top:18px">${l.map(f=>fragRow(f)).join('')||`<div class="empty" style="padding:40px 10px"><span class="ring"></span>아직 비어 있어요.<br>조각 상세에서 이 서랍을 고르면 여기에 담겨요.</div>`}</div>`;
+  // 열린 서랍 상자 안에 조각이 차례로 올라옴 (animation-delay로 한 장씩)
+  return `${head}<div class="inside"><div class="list">${l.map((f,i)=>fragRow(f).replace('<button class="frag"',`<button class="frag" style="animation-delay:${Math.min(i,8)*55}ms"`)).join('')||`<div class="empty" style="padding:36px 10px"><span class="ring"></span>아직 비어 있어요.<br>조각 상세에서 이 서랍을 고르면 여기에 담겨요.</div>`}</div></div>`;
 }
 function viewDrawer(){
   const v=ui.dview;const all=[...S.fragments].sort(byNew);let body='';
   if(ui.drawer&&ui.drawer!==NONE&&!drawerOf(ui.drawer))ui.drawer=null;
-  if(v==='drawers'&&ui.drawer)return `<header class="bar"><button class="meta" data-act="drawer-close">‹ 모든 서랍</button><span class="meta">조각 ${inDrawer(ui.drawer).length}</span></header>${drawerInside(ui.drawer)}`;
+  if(v==='drawers'&&ui.drawer)return `<header class="bar"><button class="meta" data-act="drawer-close">‹ 서랍 닫기</button><span class="meta">조각 ${inDrawer(ui.drawer).length}</span></header>${drawerInside(ui.drawer)}`;
   if(v==='drawers')body=drawerHome();
   else if(!all.length)body=`<div class="empty"><span class="ring"></span>서랍이 비어 있어요.<br>+ 버튼으로 첫 조각을 주워 보세요.</div>`;
   else if(v==='time'){
@@ -495,8 +513,8 @@ function layerDetail(id){
     <textarea id="note-input" class="auto-h" rows="2" placeholder="지금 다시 읽으니 드는 생각"></textarea>
     <p class="err" id="note-err" hidden>생각을 먼저 적어 주세요.</p>
     <div style="margin-top:8px"><button class="btn small" data-act="note-add" data-id="${esc(f.id)}">생각 덧붙이기</button></div>
-    <p class="label">이 조각으로</p>
-    <div class="row"><button class="btn" data-act="to-card" data-id="${esc(f.id)}">인스타 카드 만들기</button></div>
+    ${CARD_LOCKED?"":`<p class="label">이 조각으로</p>
+    <div class="row"><button class="btn" data-act="to-card" data-id="${esc(f.id)}">인스타 카드 만들기</button></div>`}
     ${(()=>{const ms=S.margins.filter(m=>m.fid===f.id&&m.text.trim()).sort((a,b)=>new Date(b.at)-new Date(a.at));return ms.length?`<p class="label">여백에 쓴 글</p><div class="list">${ms.map(m=>`<button class="frag" data-act="m-open" data-id="${esc(m.id)}"><div class="frag-body"><p class="meta" style="margin:0 0 4px">${dayLabel(m.day)}</p><p class="ftext" style="margin:0">${esc(trunc(m.text.replace(/\n/g,' '),90))}</p></div></button>`).join('')}</div>`:''})()}
     ${used.length?`<p class="label">쓰인 곳</p>${used.map(u=>`<p class="meta" style="margin:4px 0">${esc(u)}</p>`).join('')}`:''}
     <hr>
@@ -1083,13 +1101,18 @@ function addDrawer(name){
 }
 async function wipe(sample){const ids=S.fragments.map(f=>f.photo).filter(Boolean);for(const id of ids)await photoDel(id);S=sample?seed():fresh();if(!sample)await photoClear();save();ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};ui.resetAsk=null;renderAll()}
 const ACT={
+  'card-locked'(){toast('카드는 잠시 잠가 두었어요')},
   tab(el){if(el.dataset.tab==='drawer'&&ui.tab==='drawer')ui.drawer=null;ui.tab=el.dataset.tab;ui.stack=[];ui.resetAsk=null;renderAll();$('#view').scrollTop=0},
   settings(){ui.restore=null;push({k:'settings'});renderAll()},
   capture(){ui.draft=newDraft();push({k:'capture'});renderAll()},
   'cap-manual'(){ui.draft.manual=true;renderLayer();afterRender();setTimeout(()=>{const t=$('#cap-text');if(t)t.focus()},50)},
   'cap-type'(el){ui.draft.type=el.dataset.v;renderLayer();afterRender()},
   'cap-drawer'(el){const d=ui.draft.drawers,id=el.dataset.d;const i=d.indexOf(id);i<0?d.push(id):d.splice(i,1);el.setAttribute('aria-pressed',i<0)},
-  'drawer-open'(el){ui.drawer=el.dataset.d;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender();$('#view').scrollTop=0},
+  'drawer-open'(el){
+    // 서랍 앞판이 살짝 빠져나온 뒤(0.22초) 서랍 안을 보여 줌
+    const open=()=>{ui.drawer=el.dataset.d;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender();$('#view').scrollTop=0};
+    if(el.classList.contains('drawer')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('opening');setTimeout(open,220)}else open();
+  },
   'drawer-close'(){ui.drawer=null;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender()},
   'drawer-new'(){const r=addDrawer($('#new-drawer').value);if(r.err){const e=$('#new-drawer-err');e.textContent=r.err;e.hidden=false;return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
   'drawer-suggest'(el){const r=addDrawer(el.dataset.v);if(r.err){toast(r.err);return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
