@@ -19,6 +19,7 @@
   --paper:#ECE5D7; --page:#FAF8F3; --ink:#2A2723; --ink-2:#5C5650; --pencil:#857F75;
   --rule:#D9CFBE; --chip:#E2D9C8; --clay:#9E6F45; --clay-soft:#E9DCCB; --leaf:#3E5A3A; --leaf-soft:#DFE6D9;
   --outside:#DDD4C4; --danger:#A3412F;
+  --cab:#C9B391; --cab-edge:#A88E6A; --front:#E8DAC3; --front-2:#DECDB1; --brass:#9E6F45;
   --serif:"Noto Serif KR","Nanum Myeongjo",serif;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
   color-scheme:light;
@@ -26,7 +27,8 @@
 @media (prefers-color-scheme:dark){:root{
   --paper:#1E1C19; --page:#272420; --ink:#ECE6DA; --ink-2:#C2BAAD; --pencil:#948D82;
   --rule:#3A352F; --chip:#34302A; --clay:#D3A57B; --clay-soft:#3A3027; --leaf:#A3BF9A; --leaf-soft:#2B3328;
-  --outside:#141311; --danger:#E08A78; color-scheme:dark}}
+  --outside:#141311; --danger:#E08A78;
+  --cab:#3B3128; --cab-edge:#2A231C; --front:#4A3E32; --front-2:#42372C; --brass:#C99A6E; color-scheme:dark}}
 html{height:100%}
 *,*::before,*::after{box-sizing:border-box}
 body{height:100%;margin:0;background:var(--outside);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;word-break:keep-all;-webkit-tap-highlight-color:transparent}
@@ -43,6 +45,9 @@ img{max-width:100%}
 .tab::after{content:"";width:4px;height:4px;border-radius:50%;background:transparent}
 .tab[aria-current="true"]{color:var(--ink);font-weight:500}
 .tab[aria-current="true"]::after{background:var(--clay)}
+.tab.locked{opacity:.5}
+.tab.locked::after{display:none}
+.tab .lk{width:8px;height:10px;margin-top:-1px}
 .plus{justify-self:center;width:46px;height:46px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:26px;line-height:1;display:grid;place-items:center}
 .layer{position:absolute;inset:0;z-index:20;background:var(--paper);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .enter{animation:up .28s ease-out}
@@ -175,14 +180,78 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 .shot.add{position:relative;align-items:center;justify-content:center;height:200px;border:0.5px dashed var(--ink-2);border-radius:8px;color:var(--ink-2);font-size:13px;cursor:pointer}
 .gallery{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
 .gallery img{height:160px;border-radius:8px;border:0.5px solid var(--rule);flex:none}
-.chest{display:flex;flex-direction:column;gap:10px;margin-top:18px}
-.drawer{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--page);border:0.5px solid var(--rule);border-radius:10px;padding:16px 16px 16px 14px}
-.drawer .dn{font-family:var(--serif);font-size:13px;color:var(--pencil);min-width:14px;text-align:center;font-variant-numeric:tabular-nums}
-.drawer .dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.drawer b{font-family:var(--serif);font-weight:500;font-size:16px;line-height:1.5}
-.drawer .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drawer .handle{flex:none;width:26px;height:7px;border:1px solid var(--ink-2);border-radius:4px}
-.drawer.loose{background:transparent;border-style:dashed}
+/* 서랍장: 도서관 카드 목록함처럼 나무 몸통 + 서랍 앞판(이름표·손잡이). 누르면 서랍이 빠져나오고, 열면 조각이 서랍 안에서 올라옴 */
+/* 서랍장: 동글한 파스텔 서랍, 둥근 손잡이, 위에 작은 화분 (책장과 같은 톤) */
+.cabinet{position:relative;margin:66px 0 12px;background:var(--cab);border-radius:16px;padding:10px 10px 2px}
+.cabinet::before,.cabinet::after{content:"";position:absolute;bottom:-9px;width:18px;height:10px;border-radius:0 0 6px 6px;background:var(--cab)}
+.cabinet::before{left:22px}.cabinet::after{right:22px}
+.cabinet .plant{position:absolute;right:22px;top:-52px;margin:0}
+.drawer{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;margin-bottom:8px;padding:14px 14px 12px;border-radius:11px;color:#3A332C;box-shadow:inset 0 -3px 0 rgba(0,0,0,.06);transition:transform .24s ease}
+.drawer .plate{display:block;max-width:calc(100% - 70px);background:rgba(255,253,248,.72);border-radius:7px;padding:4px 12px}
+.drawer .plate .dn{display:none}
+.drawer .plate b{display:block;font-family:var(--serif);font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drawer .pull{width:14px;height:14px;border-radius:50%;background:rgba(255,253,248,.9);box-shadow:0 1px 1px rgba(0,0,0,.18)}
+.drawer .dcount{position:absolute;right:12px;top:10px;font-size:11px;opacity:.7}
+.drawer.empty-d .plate b{opacity:.55}
+.drawer:active{transform:translateY(2px)}
+.drawer.opening{transform:translateY(10px) scale(1.02)}
+@media (prefers-color-scheme:dark){.drawer{filter:brightness(.8) saturate(.9)}}
+.tray{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;padding:14px 16px;border:1px dashed var(--cab-edge);border-radius:10px;background:transparent;text-align:left;font-family:var(--serif);font-size:15px;color:var(--ink-2)}
+/* 서랍 안: 열린 서랍 상자 안에서 조각이 차례로 올라옴 */
+.inside{margin-top:16px;background:var(--cab);border-radius:12px;padding:14px 12px 12px;box-shadow:inset 0 6px 10px -6px rgba(30,20,10,.45),inset 0 0 0 1px var(--cab-edge)}
+.inside .frag{animation:slipUp .42s cubic-bezier(.2,.8,.3,1) both;box-shadow:0 2px 4px -2px rgba(30,20,10,.3)}
+@keyframes slipUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+.inside .empty{color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer.opening{transition:none;transform:none}.inside .frag{animation:none}}
+/* 책장: 서랍(주제)마다 한 칸, 책등이 옆으로 늘어서 꽂힘. 책을 뽑으면 펼친 책에 구절이 나옴 */
+.spage{margin-top:22px}
+.shelf-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px;font-size:12px;color:var(--ink-2)}
+.shelf-h b{font-family:var(--serif);font-weight:500;font-size:16px;color:var(--ink)}
+/* 선반: 줄마다 높이 160 + 받침 8, 배경 줄무늬가 받침이 됨 */
+.books{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:5px;padding:0 6px;background:repeating-linear-gradient(to bottom,transparent 0 160px,var(--cab) 160px 168px)}
+.slot{height:160px;margin-bottom:8px;display:flex;align-items:flex-end}
+.book{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 8px;border-radius:6px 6px 3px 3px;color:#3A332C;box-shadow:inset -4px 0 0 rgba(0,0,0,.06),inset 0 -3px 0 rgba(0,0,0,.05);transition:transform .22s ease}
+.book::before{content:"";position:absolute;left:6px;right:6px;top:6px;height:2px;border-radius:1px;background:rgba(255,255,255,.55)}
+.book .bt{writing-mode:vertical-rl;font-family:var(--serif);font-size:11.5px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:calc(100% - 38px);background:rgba(255,253,248,.72);border-radius:3px;padding:6px 2px}
+.book .bn{width:16px;height:16px;border-radius:50%;background:rgba(255,253,248,.6);font-size:10px;line-height:16px;text-align:center}
+.slot.lean .book{transform:rotate(7deg);transform-origin:left bottom;margin-right:12px}
+.book:active{transform:translateY(-5px)}
+.book.pulling{transform:translateY(-22px)}
+.plant{width:34px;height:52px;margin-left:4px}
+@media (prefers-color-scheme:dark){.book{filter:brightness(.8) saturate(.9)}}
+.opened{margin-top:14px;background:var(--page);border-radius:4px 10px 10px 4px;padding:26px 22px 18px 30px;background-image:linear-gradient(90deg,rgba(60,40,20,.14),rgba(60,40,20,0) 16px);box-shadow:0 0 0 .5px var(--rule),3px 3px 0 -1px var(--page),3px 3px 0 0 var(--rule),6px 6px 0 -1px var(--page),6px 6px 0 0 var(--rule);transform-origin:left center;animation:bookOpen .45s cubic-bezier(.2,.8,.3,1) both}
+@keyframes bookOpen{from{transform:perspective(900px) rotateY(-70deg);opacity:0}to{transform:none;opacity:1}}
+.opened h2{font-family:var(--serif);font-weight:600;font-size:21px;margin:0}
+.opened .by{color:var(--ink-2);font-size:13px;margin-top:4px}
+.opened .rule{width:28px;height:1px;background:var(--clay);margin:16px 0 6px}
+.passage{display:block;width:100%;text-align:left;padding:16px 0;border-bottom:.5px dashed var(--rule)}
+.passage:last-child{border-bottom:0}
+.passage p{font-family:var(--serif);font-size:16px;line-height:1.85;margin:0;white-space:pre-wrap}
+.passage .pg{display:block;font-size:11px;color:var(--clay);margin-bottom:4px;letter-spacing:.04em}
+.passage .meta{display:block;margin-top:6px}
+/* 장소: 엽서 꽂이. 장소마다 엽서 한 장이 주머니에 꽂혀 있고, 누르면 뽑혀 뒤집히며 그곳의 조각이 나옴 */
+.pcrack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 16px;margin:22px 4px 10px}
+.pc{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:5px;border-radius:3px;background:#FBF8F1;box-shadow:0 1px 2px rgba(40,28,16,.18),0 6px 12px -8px rgba(40,28,16,.35);transform:rotate(var(--tilt,0deg));transition:transform .25s ease}
+.pc .face{position:relative;display:block;width:100%;height:100%;border-radius:2px;overflow:hidden;text-align:left}
+.pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc .face::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,14,8,.38),transparent 55%)}
+.pc .pn{position:relative;display:block;padding:8px 40px 0 9px;color:#FBF6EC;font-family:var(--serif);font-size:15px;font-weight:500;line-height:1.3;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.pc .stamp{position:absolute;top:9px;right:9px;min-width:24px;height:28px;padding:0 5px;display:grid;place-items:center;background:#FBF8F1;color:#9E6F45;font-size:11px;outline:1.5px dashed rgba(158,111,69,.55);outline-offset:-4px}
+.pc::after{content:"";position:absolute;left:-4px;right:-4px;bottom:-10px;height:26%;background:var(--cab);border-radius:2px 2px 7px 7px;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 8px -5px rgba(40,28,16,.5);transform:rotate(calc(var(--tilt,0deg) * -1))}
+.pc:active{transform:rotate(var(--tilt,0deg)) translateY(-4px)}
+.pc.pulling{transform:translateY(-18px) scale(1.03)}
+.pcopen{margin-top:14px;background:var(--page);border-radius:6px;overflow:hidden;box-shadow:0 0 0 .5px var(--rule),0 10px 20px -14px rgba(40,28,16,.5);animation:pcFlip .45s cubic-bezier(.2,.8,.3,1) both}
+@keyframes pcFlip{from{transform:perspective(900px) rotateY(80deg);opacity:0}to{transform:none;opacity:1}}
+.pcopen .face{position:relative;height:150px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 16px;color:#FBF6EC}
+.pcopen .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pcopen .face::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(20,14,8,.5))}
+.pcopen .face h2{position:relative;font-family:var(--serif);font-weight:600;font-size:22px;margin:0}
+.pcopen .face p{position:relative;margin:2px 0 0;font-size:12px;opacity:.9}
+.pcopen .back{padding:6px 20px 12px}
+.pcopen .passage .pg{color:var(--pencil)}
+@media (prefers-reduced-motion:reduce){.pc,.pc.pulling{transition:none}.pc.pulling{transform:rotate(var(--tilt,0deg))}.pcopen{animation:none}}
+@media (prefers-color-scheme:dark){.pc{background:#E9E2D4}.pc .stamp{background:#E9E2D4}}
+@media (prefers-reduced-motion:reduce){.book,.book.pulling{transition:none;transform:none}.opened{animation:none}}
 .dtitle{font-family:var(--serif);font-size:20px;font-weight:600;margin:10px 0 8px;line-height:1.5}
 
 @media (min-width:700px){
@@ -214,7 +283,7 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
     <button class="tab" data-act="tab" data-tab="home">오늘</button>
     <button class="tab" data-act="tab" data-tab="drawer">서랍</button>
     <button class="plus" data-act="capture" aria-label="조각 줍기">+</button>
-    <button class="tab" data-act="tab" data-tab="card">카드</button>
+    <button class="tab locked" data-act="card-locked" aria-disabled="true" aria-label="카드 (잠김)">카드<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.5 5V3.6a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="1.2" y="5" width="7.6" height="6" rx="1.2" fill="currentColor"/></svg></button>
     <button class="tab" data-act="tab" data-tab="margin">여백</button>
   </nav>
   <section class="layer" id="layer" hidden></section>
@@ -289,7 +358,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catc
 try{localStorage.removeItem('il-api-key')}catch(e){}
 
 let S=migrate(load()||seed());
-const ui={tab:'home',dview:'drawers',drawer:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null,mDrawer:'',mSkip:null};
+const ui={tab:'home',dview:'drawers',drawer:null,shelf:null,place:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null,mDrawer:'',mSkip:null};
 try{ui.mDrawer=localStorage.getItem('il-m-drawer')||''}catch(e){}
 const frag=id=>S.fragments.find(f=>f.id===id);
 
@@ -355,6 +424,8 @@ function viewHome(){
 }
 function groupBy(list,keyFn){const m=new Map();list.forEach(f=>{const k=keyFn(f);if(!m.has(k))m.set(k,[]);m.get(k).push(f)});return m}
 const NONE='__none';
+// 카드 기능은 잠시 잠가 둠 (코드는 남겨 두고 들어가는 길만 막음). 다시 열려면 false로.
+const CARD_LOCKED=true;
 const SUGGEST=['삶의 기본 자세','성공을 위해서','자녀들에게 전해주고 싶은 이야기','여행에서 배운 것','다시 읽고 싶은 문장'];
 const drawerOf=id=>S.drawers.find(d=>d.id===id);
 const inDrawer=(id)=>[...S.fragments].filter(f=>id===NONE?!f.drawers.length:f.drawers.includes(id)).sort(byNew);
@@ -362,12 +433,12 @@ function drawerChips(f,act){
   return S.drawers.map(d=>`<button class="chip" data-act="${act}" data-d="${esc(d.id)}"${f?` data-id="${esc(f.id)}"`:''} aria-pressed="${(f?f.drawers:ui.draft.drawers).includes(d.id)}">${esc(d.name)}</button>`).join('');
 }
 function drawerHome(){
-  const rows=S.drawers.map((d,i)=>{const l=inDrawer(d.id);
-    return `<button class="drawer" data-act="drawer-open" data-d="${esc(d.id)}"><span class="dn">${i+1}</span><span class="dbody"><b>${esc(d.name)}</b><span class="meta">${l.length?`조각 ${l.length} · ${esc(trunc(l[0].text.replace(/\n/g,' '),28))}`:'아직 비어 있어요'}</span></span><span class="handle" aria-hidden="true"></span></button>`}).join('');
+  const rows=S.drawers.map((d,i)=>{const n=inDrawer(d.id).length;
+    return `<button class="drawer${n?'':' empty-d'}" style="background:${SPINES[(i+2)%SPINES.length]}" data-act="drawer-open" data-d="${esc(d.id)}" aria-label="${esc(d.name)} 서랍 열기, 조각 ${n}"><span class="plate"><span class="dn">${i+1}</span><b>${esc(d.name)}</b></span><span class="pull" aria-hidden="true"></span><span class="dcount">${n?`조각 ${n}`:'비어 있음'}</span></button>`}).join('');
   const loose=inDrawer(NONE);
   const sugg=SUGGEST.filter(s=>!S.drawers.some(d=>d.name===s));
-  return `<div class="chest">${rows}
-    ${loose.length?`<button class="drawer loose" data-act="drawer-open" data-d="${NONE}"><span class="dn">·</span><span class="dbody"><b>아직 서랍에 넣지 않은 조각</b><span class="meta">조각 ${loose.length}</span></span><span class="handle" aria-hidden="true"></span></button>`:''}</div>
+  return `${S.drawers.length?`<div class="cabinet">${PLANT}${rows}</div>`:''}
+    ${loose.length?`<button class="tray" data-act="drawer-open" data-d="${NONE}"><span>아직 서랍에 넣지 않은 조각</span><span class="meta">${loose.length}</span></button>`:''}
     ${S.drawers.length?'':`<p class="hint" style="margin-top:4px">주운 조각을 주제별 서랍에 나눠 담아 보세요. 한 조각을 여러 서랍에 넣을 수도 있어요.</p>`}
     <label class="field" style="margin-top:22px"><span>새 서랍 만들기</span><input type="text" id="new-drawer" placeholder="예: 삶의 기본 자세"></label>
     <p class="err" id="new-drawer-err" hidden></p>
@@ -379,31 +450,79 @@ function drawerInside(id){
   const head=id===NONE?`<h2 class="dtitle">아직 서랍에 넣지 않은 조각</h2><p class="hint">조각을 눌러 상세에서 서랍을 골라 주세요.</p>`
     :ui.drawerEdit===id?`<label class="field" style="margin-top:6px"><span>서랍 이름</span><input type="text" id="drawer-name" value="${esc(d.name)}"></label><p class="err" id="drawer-name-err" hidden></p><div class="row" style="margin-top:8px"><button class="btn small primary" data-act="drawer-rename">저장</button><button class="btn small" data-act="drawer-rename-cancel">취소</button></div>`
     :`<h2 class="dtitle">${esc(d.name)}</h2><div class="row" style="gap:14px"><button class="link" data-act="drawer-edit">이름 바꾸기</button>${idx>0?`<button class="link" data-act="drawer-up">앞으로 옮기기</button>`:''}${ui.drawerDelAsk?`<span class="meta">서랍을 지울까요? 조각은 남아요.</span><button class="btn small danger" data-act="drawer-del">지우기</button><button class="btn small" data-act="drawer-del-no">취소</button>`:`<button class="link" data-act="drawer-del-ask">서랍 지우기</button>`}</div>`;
-  return `${head}<div class="list" style="margin-top:18px">${l.map(f=>fragRow(f)).join('')||`<div class="empty" style="padding:40px 10px"><span class="ring"></span>아직 비어 있어요.<br>조각 상세에서 이 서랍을 고르면 여기에 담겨요.</div>`}</div>`;
+  // 열린 서랍 상자 안에 조각이 차례로 올라옴 (animation-delay로 한 장씩)
+  return `${head}<div class="inside"><div class="list">${l.map((f,i)=>fragRow(f).replace('<button class="frag"',`<button class="frag" style="animation-delay:${Math.min(i,8)*55}ms"`)).join('')||`<div class="empty" style="padding:36px 10px"><span class="ring"></span>아직 비어 있어요.<br>조각 상세에서 이 서랍을 고르면 여기에 담겨요.</div>`}</div></div>`;
+}
+// 책장: 서랍(주제)마다 한 칸. 한 책의 구절이 여러 서랍에 있으면 그 칸마다 꽂힘. 서랍에 안 넣은 구절은 '서랍 밖' 칸.
+function shelfQuotes(sid,title){return [...S.fragments].filter(f=>f.type==='quote'&&f.book&&f.book.title&&(title==null||f.book.title===title)&&(sid===NONE?!f.drawers.some(d=>drawerOf(d)):f.drawers.includes(sid))).sort(byNew)}
+const SPINES=['#E6B9A1','#B8CDAE','#AFC6D3','#CCC1DE','#EBD39E','#DDB0B0','#C2D6CB','#E2C6A8'];
+const PLANT=`<svg class="plant" viewBox="0 0 34 52" aria-hidden="true"><ellipse cx="11" cy="16" rx="7" ry="11" transform="rotate(-24 11 16)" fill="#7E9A72"/><ellipse cx="23" cy="13" rx="6.5" ry="11" transform="rotate(20 23 13)" fill="#93AE86"/><ellipse cx="17" cy="9" rx="5" ry="9" fill="#6E8B63"/><path d="M6 30h22l-3 22H9z" fill="#C98E6B"/><rect x="4" y="28" width="26" height="5" rx="2" fill="#B57B59"/></svg>`;
+function bookshelf(){
+  // 책 색은 처음 주운 순서대로 돌려 써서 이웃한 책끼리 겹치지 않게
+  const order=[...new Set([...S.fragments].filter(f=>f.type==='quote'&&f.book&&f.book.title).sort((a,b)=>a.date<b.date?-1:1).map(f=>f.book.title))];
+  const shelves=[...S.drawers.map(d=>({id:d.id,name:d.name})),{id:NONE,name:S.drawers.length?'서랍 밖':'책장'}]
+    .map(s=>({...s,g:groupBy(shelfQuotes(s.id),f=>f.book.title)})).filter(s=>s.g.size);
+  if(!shelves.length)return `<div class="empty"><span class="ring"></span>책 구절을 주우면 여기 책장에 꽂혀요.<br>서랍마다 한 칸씩 생겨요.</div>`;
+  const pages=shelves.map(s=>{
+    const list=[...s.g];
+    const books=list.map(([t,l],i)=>{const h=strHash(t);const w=32+Math.min(l.length-1,5)*5;const ht=130+h%28;
+      return `<span class="slot${list.length>1&&i===list.length-1?' lean':''}"><button class="book" data-act="book-pull" data-s="${esc(s.id)}" data-t="${esc(t)}" style="width:${w}px;height:${ht}px;background:${SPINES[order.indexOf(t)%SPINES.length]}" aria-label="${esc(t)}, 구절 ${l.length}, 펼치기"><span class="bt">${esc(t)}</span><span class="bn">${l.length}</span></button></span>`}).join('');
+    return `<section class="spage" aria-label="${esc(s.name)} 책장"><div class="shelf-h"><b>${esc(s.name)}</b><span>책 ${s.g.size}</span></div><div class="books">${books}<span class="slot">${PLANT}</span></div></section>`}).join('');
+  return pages;
+}
+function openBook(){
+  const {s,t}=ui.shelf;const l=shelfQuotes(s,t);
+  const shelfName=s===NONE?(S.drawers.length?'서랍 밖':''):(drawerOf(s)||{}).name;
+  return `<header class="bar"><button class="meta" data-act="book-close">‹ 책장에 꽂기</button><span class="meta">구절 ${l.length}</span></header>
+  <article class="opened"><h2>${esc(t)}</h2><p class="by">${esc(l[0].book.author||'')}${l[0].book.author&&shelfName?' · ':''}${shelfName?`${esc(shelfName)} 칸`:''}</p><div class="rule"></div>
+  ${l.map(f=>`<button class="passage" data-act="open" data-id="${esc(f.id)}">${f.book.page?`<span class="pg">p.${esc(f.book.page)}</span>`:''}<p>${esc(f.text)}</p><span class="meta">${fd(f.date)}</span></button>`).join('')}</article>`;
+}
+// 장소: 엽서 꽂이 (장소 이름의 첫 부분으로 묶음)
+const placeKey=f=>f.place.split(',')[0].trim();
+const inPlace=k=>[...S.fragments].filter(f=>f.place&&placeKey(f)===k).sort(byNew);
+const TILTS=[-2,1.6,-1.2,2.2,-1.8,1];
+function placeFace(l){
+  const p=l.find(f=>f.photo);if(p)return {img:`<img data-photo="${esc(p.photo)}" alt="">`,bg:PLATES.sand};
+  const y=l.find(f=>f.link&&f.link.thumb);if(y)return {img:`<img src="${esc(y.link.thumb)}" alt="">`,bg:PLATES.sand};
+  const s=l.find(f=>f.plate);return {img:'',bg:PLATES[s?s.plate:'sand']};
+}
+function postcards(all){
+  const g=groupBy(all.filter(f=>f.place),placeKey);
+  if(!g.size)return `<div class="empty"><span class="ring"></span>장소를 적은 조각이 여기 모여요.<br>장소마다 엽서 한 장이 꽂혀요.</div>`;
+  return `<div class="pcrack">${[...g].map(([k,l])=>{const fc=placeFace(l);const tilt=TILTS[strHash(k)%TILTS.length];
+    return `<button class="pc" data-act="place-pull" data-p="${esc(k)}" style="--tilt:${tilt}deg" aria-label="${esc(k)} 엽서, 조각 ${l.length}"><span class="face" style="background:${fc.bg}">${fc.img}<span class="pn">${esc(k)}</span><span class="stamp">${l.length}</span></span></button>`}).join('')}</div>`;
+}
+function openPlace(){
+  const k=ui.place;const l=inPlace(k);const fc=placeFace(l);
+  const subs=[...new Set(l.map(f=>f.place.split(',').slice(1).join(',').trim()).filter(Boolean))];
+  const span=l.length>1?`${fd(l[l.length-1].date)} – ${fd(l[0].date)}`:fd(l[0].date);
+  return `<header class="bar"><button class="meta" data-act="place-close">‹ 엽서 꽂기</button><span class="meta">조각 ${l.length}</span></header>
+  <article class="pcopen"><div class="face" style="background:${fc.bg}">${fc.img}<h2>${esc(k)}</h2><p>${subs.length?esc(subs.join(' · '))+' · ':''}${span}</p></div>
+  <div class="back">${l.map(f=>`<button class="passage" data-act="open" data-id="${esc(f.id)}"><span class="pg">${TYPES[f.type]}${sourceLine(f)&&f.type==='quote'?' · '+esc(sourceLine(f)):''}</span><p>${esc(f.text)}</p><span class="meta">${fd(f.date)}${f.weather?' · '+esc(f.weather):''}</span></button>`).join('')}</div></article>`;
 }
 function viewDrawer(){
   const v=ui.dview;const all=[...S.fragments].sort(byNew);let body='';
   if(ui.drawer&&ui.drawer!==NONE&&!drawerOf(ui.drawer))ui.drawer=null;
-  if(v==='drawers'&&ui.drawer)return `<header class="bar"><button class="meta" data-act="drawer-close">‹ 모든 서랍</button><span class="meta">조각 ${inDrawer(ui.drawer).length}</span></header>${drawerInside(ui.drawer)}`;
+  if(ui.shelf&&(v!=='books'||!shelfQuotes(ui.shelf.s,ui.shelf.t).length))ui.shelf=null;
+  if(v==='books'&&ui.shelf)return openBook();
+  if(ui.place&&(v!=='places'||!inPlace(ui.place).length))ui.place=null;
+  if(v==='places'&&ui.place)return openPlace();
+  if(v==='drawers'&&ui.drawer)return `<header class="bar"><button class="meta" data-act="drawer-close">‹ 서랍 닫기</button><span class="meta">조각 ${inDrawer(ui.drawer).length}</span></header>${drawerInside(ui.drawer)}`;
   if(v==='drawers')body=drawerHome();
   else if(!all.length)body=`<div class="empty"><span class="ring"></span>서랍이 비어 있어요.<br>+ 버튼으로 첫 조각을 주워 보세요.</div>`;
   else if(v==='time'){
     groupBy(all,f=>{const d=new Date(f.date);return `${d.getFullYear()}년 ${d.getMonth()+1}월`}).forEach((l,k)=>{body+=`<div class="group-h"><b>${k}</b><span>${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`});
   }else if(v==='books'){
-    const g=groupBy(all.filter(f=>f.type==='quote'&&f.book&&f.book.title),f=>f.book.title);
-    if(!g.size)body=`<div class="empty">책 구절을 주우면 여기 책장에 꽂혀요.</div>`;
-    g.forEach((l,k)=>{body+=`<div class="group-h"><b><span class="spine"></span>${esc(k)}</b><span>${esc(l[0].book.author||'')} 구절 ${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`});
+    body=bookshelf();
   }else if(v==='places'){
-    const g=groupBy(all.filter(f=>f.place),f=>f.place.split(',')[0].trim());
-    if(!g.size)body=`<div class="empty">장소를 적은 조각이 여기 모여요.</div>`;
-    g.forEach((l,k)=>{body+=`<div class="group-h"><b>${esc(k)}</b><span>${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`});
+    body=postcards(all);
   }else{
     const counts={};all.forEach(f=>f.tags.forEach(t=>counts[t]=(counts[t]||0)+1));
     body=`<div class="chips" style="margin-top:16px">${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<button class="chip" data-act="tag" data-v="${esc(t)}" aria-pressed="${ui.tag===t}">#${esc(t)} ${n}</button>`).join('')||'<span class="meta">아직 태그가 없어요.</span>'}</div>`;
     const l=ui.tag?all.filter(f=>f.tags.includes(ui.tag)):[];
     body+=ui.tag?`<div class="group-h"><b>#${esc(ui.tag)}</b><span>${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`:`<p class="hint" style="margin-top:20px">태그를 고르면 그 조각들이 모여요.</p>`;
   }
-  const seg=[['drawers','서랍별'],['time','시간'],['books','책장'],['places','장소'],['tags','태그']].map(([k,l])=>`<button data-act="dview" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('');
+  const seg=[['drawers','서랍'],['time','시간'],['books','책장'],['places','장소'],['tags','태그']].map(([k,l])=>`<button data-act="dview" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('');
   return `<header class="bar"><span class="brand">서랍</span><span class="meta">조각 ${all.length}</span></header><div class="seg" style="margin-top:10px">${seg}</div>${body}`;
 }
 function cardControls(){
@@ -495,8 +614,8 @@ function layerDetail(id){
     <textarea id="note-input" class="auto-h" rows="2" placeholder="지금 다시 읽으니 드는 생각"></textarea>
     <p class="err" id="note-err" hidden>생각을 먼저 적어 주세요.</p>
     <div style="margin-top:8px"><button class="btn small" data-act="note-add" data-id="${esc(f.id)}">생각 덧붙이기</button></div>
-    <p class="label">이 조각으로</p>
-    <div class="row"><button class="btn" data-act="to-card" data-id="${esc(f.id)}">인스타 카드 만들기</button></div>
+    ${CARD_LOCKED?"":`<p class="label">이 조각으로</p>
+    <div class="row"><button class="btn" data-act="to-card" data-id="${esc(f.id)}">인스타 카드 만들기</button></div>`}
     ${(()=>{const ms=S.margins.filter(m=>m.fid===f.id&&m.text.trim()).sort((a,b)=>new Date(b.at)-new Date(a.at));return ms.length?`<p class="label">여백에 쓴 글</p><div class="list">${ms.map(m=>`<button class="frag" data-act="m-open" data-id="${esc(m.id)}"><div class="frag-body"><p class="meta" style="margin:0 0 4px">${dayLabel(m.day)}</p><p class="ftext" style="margin:0">${esc(trunc(m.text.replace(/\n/g,' '),90))}</p></div></button>`).join('')}</div>`:''})()}
     ${used.length?`<p class="label">쓰인 곳</p>${used.map(u=>`<p class="meta" style="margin:4px 0">${esc(u)}</p>`).join('')}`:''}
     <hr>
@@ -1083,13 +1202,28 @@ function addDrawer(name){
 }
 async function wipe(sample){const ids=S.fragments.map(f=>f.photo).filter(Boolean);for(const id of ids)await photoDel(id);S=sample?seed():fresh();if(!sample)await photoClear();save();ui.stack=[];ui.pid=null;ui.card={fid:null,tpl:'cover',caption:null};ui.resetAsk=null;renderAll()}
 const ACT={
-  tab(el){if(el.dataset.tab==='drawer'&&ui.tab==='drawer')ui.drawer=null;ui.tab=el.dataset.tab;ui.stack=[];ui.resetAsk=null;renderAll();$('#view').scrollTop=0},
+  'card-locked'(){toast('카드는 잠시 잠가 두었어요')},
+  tab(el){if(el.dataset.tab==='drawer'&&ui.tab==='drawer'){ui.drawer=null;ui.shelf=null;ui.place=null}ui.tab=el.dataset.tab;ui.stack=[];ui.resetAsk=null;renderAll();$('#view').scrollTop=0},
   settings(){ui.restore=null;push({k:'settings'});renderAll()},
   capture(){ui.draft=newDraft();push({k:'capture'});renderAll()},
   'cap-manual'(){ui.draft.manual=true;renderLayer();afterRender();setTimeout(()=>{const t=$('#cap-text');if(t)t.focus()},50)},
   'cap-type'(el){ui.draft.type=el.dataset.v;renderLayer();afterRender()},
   'cap-drawer'(el){const d=ui.draft.drawers,id=el.dataset.d;const i=d.indexOf(id);i<0?d.push(id):d.splice(i,1);el.setAttribute('aria-pressed',i<0)},
-  'drawer-open'(el){ui.drawer=el.dataset.d;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender();$('#view').scrollTop=0},
+  'drawer-open'(el){
+    // 서랍 앞판이 살짝 빠져나온 뒤(0.22초) 서랍 안을 보여 줌
+    const open=()=>{ui.drawer=el.dataset.d;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender();$('#view').scrollTop=0};
+    if(el.classList.contains('drawer')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('opening');setTimeout(open,220)}else open();
+  },
+  'book-pull'(el){
+    const open=()=>{ui.shelf={s:el.dataset.s,t:el.dataset.t};renderView();afterRender();$('#view').scrollTop=0};
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('pulling');setTimeout(open,200)}else open();
+  },
+  'place-pull'(el){
+    const open=()=>{ui.place=el.dataset.p;renderView();afterRender();$('#view').scrollTop=0};
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('pulling');setTimeout(open,200)}else open();
+  },
+  'place-close'(){ui.place=null;renderView();afterRender()},
+  'book-close'(){ui.shelf=null;renderView();afterRender()},
   'drawer-close'(){ui.drawer=null;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender()},
   'drawer-new'(){const r=addDrawer($('#new-drawer').value);if(r.err){const e=$('#new-drawer-err');e.textContent=r.err;e.hidden=false;return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
   'drawer-suggest'(el){const r=addDrawer(el.dataset.v);if(r.err){toast(r.err);return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
@@ -1166,7 +1300,7 @@ const ACT={
   'del-ask'(){ui.delAsk=true;renderLayer();afterRender();reveal('[data-act="del-yes"]')},
   'del-no'(){ui.delAsk=false;renderLayer();afterRender()},
   async 'del-yes'(el){const id=el.dataset.id;const f=frag(id);if(f&&f.photo)await photoDel(f.photo);if(f)for(const p of f.photos||[])await photoDel(p);S.fragments=S.fragments.filter(x=>x.id!==id);S.books.forEach(b=>b.chapters.forEach(c=>c.blocks=c.blocks.filter(x=>!(x.t==='q'&&x.fid===id))));save();ui.stack.pop();ui.delAsk=false;renderAll();toast('지웠어요')},
-  dview(el){ui.dview=el.dataset.v;ui.drawer=null;renderView();afterRender()},
+  dview(el){ui.dview=el.dataset.v;ui.drawer=null;ui.shelf=null;ui.place=null;renderView();afterRender()},
   tag(el){ui.tag=ui.tag===el.dataset.v?null:el.dataset.v;renderView();afterRender()},
   'card-pick'(el){ui.card.fid=el.dataset.id;ui.card.caption=null;const f=frag(el.dataset.id);if(f.photo&&f.type==='scene')ui.card.tpl='photo';renderAll()},
   'card-tpl'(el){ui.card.tpl=el.dataset.v;renderView();afterRender()},
@@ -1280,7 +1414,7 @@ window.addEventListener('resize',()=>{const t=topItem();if(t&&t.k==='highlight')
    (크롬은 사용자가 누르지 않은 상태에서 쌓은 기록을 건너뛰므로, 기록은 터치·클릭 직후에 쌓는다) */
 const nav={hist:0,ignore:false,exitAt:0};
 function transient(){return !!(ui.editing||ui.delAsk||ui.pick||ui.resetAsk||ui.drawerEdit||ui.drawerDelAsk||ui.newDrawerFor||ui.restore)}
-function appDepth(){return (transient()?1:0)+ui.stack.length+(ui.tab==='drawer'&&ui.drawer?1:0)+(ui.tab==='book'&&ui.pid?1:0)+(ui.tab!=='home'?1:0)}
+function appDepth(){return (transient()?1:0)+ui.stack.length+(ui.tab==='drawer'&&(ui.drawer||ui.shelf||ui.place)?1:0)+(ui.tab==='book'&&ui.pid?1:0)+(ui.tab!=='home'?1:0)}
 function navSync(){
   const target=appDepth()+1;   // +1 = 오늘 화면에서 종료를 한 번 막아 주는 칸
   if(nav.hist>target){const n=nav.hist-target;nav.hist=target;nav.ignore=true;history.go(-n)}
@@ -1290,6 +1424,8 @@ function clearTransient(){ui.editing=false;ui.delAsk=false;ui.pick=false;ui.rese
 function goBack(){
   if(transient()){clearTransient();renderAll();return true}
   if(ui.stack.length){ACT.back();return true}
+  if(ui.tab==='drawer'&&ui.shelf){ui.shelf=null;renderAll();return true}
+  if(ui.tab==='drawer'&&ui.place){ui.place=null;renderAll();return true}
   if(ui.tab==='drawer'&&ui.drawer){ui.drawer=null;renderAll();return true}
   if(ui.tab==='book'&&ui.pid){ui.pid=null;renderAll();return true}
   if(ui.tab!=='home'){ui.tab='home';renderAll();$('#view').scrollTop=0;return true}
