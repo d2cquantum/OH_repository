@@ -208,7 +208,7 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 .shelf-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px;font-size:12px;color:var(--ink-2)}
 .shelf-h b{font-family:var(--serif);font-weight:500;font-size:16px;color:var(--ink)}
 /* 선반: 줄마다 높이 160 + 받침 8, 배경 줄무늬가 받침이 됨 */
-.books{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:5px;padding:0 6px;background:repeating-linear-gradient(to bottom,transparent 0 160px,var(--cab) 160px 168px)}
+.books{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:5px;padding:0 6px;background:linear-gradient(to bottom,transparent 160px,var(--cab) 160px) 0 0/100% 168px repeat-y}
 .slot{height:160px;margin-bottom:8px;display:flex;align-items:flex-end}
 .book{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 8px;border-radius:6px 6px 3px 3px;color:#3A332C;box-shadow:inset -4px 0 0 rgba(0,0,0,.06),inset 0 -3px 0 rgba(0,0,0,.05);transition:transform .22s ease}
 .book::before{content:"";position:absolute;left:6px;right:6px;top:6px;height:2px;border-radius:1px;background:rgba(255,255,255,.55)}
@@ -251,6 +251,49 @@ textarea.serif{font-family:var(--serif);line-height:1.9}
 .pcopen .passage .pg{color:var(--pencil)}
 @media (prefers-reduced-motion:reduce){.pc,.pc.pulling{transition:none}.pc.pulling{transform:rotate(var(--tilt,0deg))}.pcopen{animation:none}}
 @media (prefers-color-scheme:dark){.pc{background:#E9E2D4}.pc .stamp{background:#E9E2D4}}
+/* 책장 보기 토글 (책 / 저자): 동글한 알약, 고른 쪽에 하얀 손잡이 */
+.bkmode{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;margin-top:16px;padding:3px;border-radius:999px;background:var(--cab)}
+.bkmode::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--page);box-shadow:0 1px 2px rgba(40,28,16,.22);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.bkmode[data-m="author"]::before{transform:translateX(100%)}
+.bkmode button{position:relative;z-index:1;padding:5px 20px;font-size:13px;color:var(--ink-2)}
+.bkmode button[aria-pressed="true"]{color:var(--ink);font-weight:500}
+.shelf-h .link{font-size:12px}
+.shelf-edit{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.shelf-edit input{flex:1;min-width:0;font:inherit;font-size:15px;padding:7px 10px;border:.5px solid var(--rule);border-radius:8px;background:var(--page);color:var(--ink)}
+.shelf-empty{align-self:center;flex:1;min-width:120px;font-size:12px;color:var(--pencil);padding:0 6px 8px 2px}
+.shelf-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:28px;padding:12px;border:1px dashed var(--rule);border-radius:12px;color:var(--ink-2);font-size:14px}
+.shelf-add span{width:20px;height:20px;border-radius:50%;background:var(--cab);color:var(--page);display:grid;place-items:center;font-size:15px;line-height:1}
+.shelf-make{margin-top:24px}
+.shelf-pick{margin-top:18px}
+/* 시간: 탁상 달력 */
+.cal{position:relative;margin-top:28px;background:var(--page);border-radius:12px;padding:24px 12px 12px;box-shadow:0 0 0 .5px var(--rule),0 4px 0 -1px var(--page),0 4px 0 0 var(--rule),0 12px 18px -14px rgba(40,28,16,.45);transform-origin:top center}
+.cal::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;border-radius:12px 12px 0 0;background:var(--cab)}
+.cal-rings{position:absolute;top:-10px;left:0;right:0;display:flex;justify-content:center;gap:110px}
+.cal-rings i{width:9px;height:20px;border-radius:5px;border:2.5px solid var(--cab-edge)}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px}
+.cal-h button{width:38px;height:38px;border-radius:50%;font-size:22px;color:var(--ink-2)}
+.cal-h button:disabled{opacity:.2}
+.cal-t{text-align:center;line-height:1}
+.cal-t b{display:block;font-family:var(--serif);font-size:40px;font-weight:600;color:var(--ink)}
+.cal-t b::after{content:"월";font-size:15px;font-weight:500;margin-left:2px}
+.cal-t span{display:block;margin-top:4px;font-size:11px;letter-spacing:.12em;color:var(--pencil)}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cw{font-size:11px;color:var(--pencil);padding-bottom:8px}
+.cw.sun{color:var(--clay)}
+.cd{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;height:44px;padding-top:7px;font-size:14px;color:var(--pencil)}
+.cd.sun{color:color-mix(in srgb,var(--clay) 70%,var(--pencil))}
+.cd.has{color:var(--ink);font-weight:500}
+.cd i{display:flex;gap:2px;margin-top:4px}
+.cd i b{width:4px;height:4px;border-radius:50%;background:var(--clay)}
+.cd.today::before,.cd.sel::before{content:"";position:absolute;z-index:-1;top:1px;left:50%;width:30px;height:30px;margin-left:-15px;border-radius:50%}
+.cd.today::before{border:1px solid var(--clay)}
+.cd.sel::before{background:#EBD39E;border:0}
+.cd.sel{color:#3A332C}
+.cal.flip-next{animation:calNext .42s cubic-bezier(.2,.8,.3,1) both}
+.cal.flip-prev{animation:calPrev .42s cubic-bezier(.2,.8,.3,1) both}
+@keyframes calNext{from{transform:perspective(900px) rotateX(28deg);opacity:.3}to{transform:none;opacity:1}}
+@keyframes calPrev{from{transform:perspective(900px) rotateX(-28deg);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cal.flip-next,.cal.flip-prev{animation:none}.bkmode::before{transition:none}}
 @media (prefers-reduced-motion:reduce){.book,.book.pulling{transition:none;transform:none}.opened{animation:none}}
 .dtitle{font-family:var(--serif);font-size:20px;font-weight:600;margin:10px 0 8px;line-height:1.5}
 
@@ -339,6 +382,8 @@ function seed(){
     frag0({id:'s7',type:'quote',text:'죽는 날까지 하늘을 우러러\n한 점 부끄럼이 없기를',book:{title:'하늘과 바람과 별과 시',author:'윤동주',page:''},place:'도서관 3층',date:ago(21,14,2),weather:'맑음',tags:['시'],drawers:['sd1','sd3']}),
     frag0({id:'s6',type:'scene',text:'해보다 수평선이 먼저 밝아졌다. 바람이 차서 손이 곱았다.',place:'제주, 성산',date:ago(57,6,48),weather:'바람',tags:['여행','바다'],plate:'sea',posted:[ago(55,21,0)]}),
     frag0({id:'s5',type:'scene',text:'골목 끝에서 노란 트램이 기울어진 채 올라왔다. 다들 멈춰 서서 사진을 찍었다.',place:'리스본, 알파마',date:lastYear(16,30),weather:'맑음',tags:['여행','리스본'],plate:'clay'})
+  ],shelves:[
+    {id:'sh1',name:'곁에 두는 책',books:['일인일서']}
   ],books:[
     {id:'sb1',title:'빈 공간에 대하여',chapters:[
       {id:'sc1',title:'창가의 나무',blocks:[{t:'p',text:'창가에 둔 화분은 철사를 따라 천천히 몸을 틀었다. 나는 그것이 자라는 속도를 한 번도 본 적이 없다.'},{t:'q',fid:'s1'},{t:'p',text:'어쩌면 글도 그렇게 자라는지 모른다. 보지 않는 사이에, 조금씩.'}]},
@@ -348,17 +393,17 @@ function seed(){
     {id:'sm1',day:dayKey(new Date(Date.now()-3*864e5)),fid:'s7',text:'오늘 하루, 부끄러울 일을 하나도 하지 않았다고는 못 하겠다.\n그래도 하늘을 한 번은 올려다봤다.',at:ago(3,23,10)}
   ]};
 }
-function fresh(){return {v:1,sample:false,lastBackup:null,drawers:[],fragments:[],books:[],margins:[]}}
+function fresh(){return {v:1,sample:false,lastBackup:null,drawers:[],shelves:[],fragments:[],books:[],margins:[]}}
 // 예전 데이터·백업에 새 항목(서랍, 여백)의 빈 목록을 채워 넣음
 // margins: 여백 탭의 글 {id, day:'YYYY-MM-DD', fid(꺼낸 조각), text, at(마지막 수정)}. 책(books)은 탭을 뺐지만 데이터는 그대로 둠
-function migrate(o){if(!Array.isArray(o.drawers))o.drawers=[];if(!Array.isArray(o.margins))o.margins=[];if(!Array.isArray(o.books))o.books=[];o.fragments.forEach(f=>{if(!Array.isArray(f.drawers))f.drawers=[]});return o}
+function migrate(o){if(!Array.isArray(o.shelves))o.shelves=[];if(!Array.isArray(o.drawers))o.drawers=[];if(!Array.isArray(o.margins))o.margins=[];if(!Array.isArray(o.books))o.books=[];o.fragments.forEach(f=>{if(!Array.isArray(f.drawers))f.drawers=[]});return o}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&Array.isArray(o.fragments))return o}}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('이 기기에 저장하지 못했어요. 백업을 내보내 두세요.');return false}}
 // 예전 버전에서 넣었을 수 있는 Claude API 키는 더 쓰지 않으므로 지운다
 try{localStorage.removeItem('il-api-key')}catch(e){}
 
 let S=migrate(load()||seed());
-const ui={tab:'home',dview:'drawers',drawer:null,shelf:null,place:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null,mDrawer:'',mSkip:null};
+const ui={tab:'home',dview:'drawers',drawer:null,shelf:null,place:null,shelfMode:'book',shelfEdit:null,shelfNew:false,calMonth:null,calDay:null,calAnim:null,drawerEdit:null,drawerDelAsk:false,newDrawerFor:null,edDrawer:'',tag:null,stack:[],card:{fid:null,tpl:'cover',caption:null},pid:null,draft:null,pick:false,delAsk:false,resetAsk:null,entered:false,editing:false,justRead:null,hl:null,restore:null,mDrawer:'',mSkip:null};
 try{ui.mDrawer=localStorage.getItem('il-m-drawer')||''}catch(e){}
 const frag=id=>S.fragments.find(f=>f.id===id);
 
@@ -453,29 +498,101 @@ function drawerInside(id){
   // 열린 서랍 상자 안에 조각이 차례로 올라옴 (animation-delay로 한 장씩)
   return `${head}<div class="inside"><div class="list">${l.map((f,i)=>fragRow(f).replace('<button class="frag"',`<button class="frag" style="animation-delay:${Math.min(i,8)*55}ms"`)).join('')||`<div class="empty" style="padding:36px 10px"><span class="ring"></span>아직 비어 있어요.<br>조각 상세에서 이 서랍을 고르면 여기에 담겨요.</div>`}</div></div>`;
 }
-// 책장: 서랍(주제)마다 한 칸. 한 책의 구절이 여러 서랍에 있으면 그 칸마다 꽂힘. 서랍에 안 넣은 구절은 '서랍 밖' 칸.
-function shelfQuotes(sid,title){return [...S.fragments].filter(f=>f.type==='quote'&&f.book&&f.book.title&&(title==null||f.book.title===title)&&(sid===NONE?!f.drawers.some(d=>drawerOf(d)):f.drawers.includes(sid))).sort(byNew)}
+// 책장: 사용자가 만든 책장(S.shelves {id, name, books:[책 제목]})마다 한 칸. 아직 어느 책장에도 없는 책은 '아직 꽂지 않은 책' 칸.
+// 보기 토글: 책(책등 = 책 한 권) / 저자(책등 = 저자 한 명, 그 칸에 꽂힌 그 저자의 책 구절을 모음)
 const SPINES=['#E6B9A1','#B8CDAE','#AFC6D3','#CCC1DE','#EBD39E','#DDB0B0','#C2D6CB','#E2C6A8'];
 const PLANT=`<svg class="plant" viewBox="0 0 34 52" aria-hidden="true"><ellipse cx="11" cy="16" rx="7" ry="11" transform="rotate(-24 11 16)" fill="#7E9A72"/><ellipse cx="23" cy="13" rx="6.5" ry="11" transform="rotate(20 23 13)" fill="#93AE86"/><ellipse cx="17" cy="9" rx="5" ry="9" fill="#6E8B63"/><path d="M6 30h22l-3 22H9z" fill="#C98E6B"/><rect x="4" y="28" width="26" height="5" rx="2" fill="#B57B59"/></svg>`;
+const NOAUTHOR='저자 미상';
+const bookQuotes=()=>[...S.fragments].filter(f=>f.type==='quote'&&f.book&&f.book.title).sort(byNew);
+// 책 제목 → 저자 (그 책 구절 가운데 처음 적힌 저자)
+function authorMap(qs){const m=new Map();qs.forEach(f=>{const a=(f.book.author||'').trim();if(!m.get(f.book.title))m.set(f.book.title,a)});return m}
+const authorKey=a=>a||NOAUTHOR;
+const shelfOf=id=>S.shelves.find(s=>s.id===id);
+function addShelf(name){
+  name=(name||'').trim().replace(/\s+/g,' ');
+  if(!name)return {err:'책장 이름을 적어 주세요.'};
+  if(name.length>30)return {err:'이름은 30자 안으로 적어 주세요.'};
+  if(S.shelves.some(s=>s.name===name))return {err:'같은 이름의 책장이 이미 있어요.'};
+  const s={id:uid(),name,books:[]};S.shelves.push(s);save();return {s};
+}
+function spine(key,count,color,i,n,label){
+  const h=strHash(key);const w=32+Math.min(count-1,5)*5;const ht=130+h%28;
+  return `<span class="slot${n>1&&i===n-1?' lean':''}"><button class="book" data-act="book-pull" data-k="${esc(key)}" style="width:${w}px;height:${ht}px;background:${color}" aria-label="${esc(key)}, 구절 ${count}, ${label}"><span class="bt">${esc(key)}</span><span class="bn">${count}</span></button></span>`;
+}
 function bookshelf(){
-  // 책 색은 처음 주운 순서대로 돌려 써서 이웃한 책끼리 겹치지 않게
-  const order=[...new Set([...S.fragments].filter(f=>f.type==='quote'&&f.book&&f.book.title).sort((a,b)=>a.date<b.date?-1:1).map(f=>f.book.title))];
-  const shelves=[...S.drawers.map(d=>({id:d.id,name:d.name})),{id:NONE,name:S.drawers.length?'서랍 밖':'책장'}]
-    .map(s=>({...s,g:groupBy(shelfQuotes(s.id),f=>f.book.title)})).filter(s=>s.g.size);
-  if(!shelves.length)return `<div class="empty"><span class="ring"></span>책 구절을 주우면 여기 책장에 꽂혀요.<br>서랍마다 한 칸씩 생겨요.</div>`;
-  const pages=shelves.map(s=>{
-    const list=[...s.g];
-    const books=list.map(([t,l],i)=>{const h=strHash(t);const w=32+Math.min(l.length-1,5)*5;const ht=130+h%28;
-      return `<span class="slot${list.length>1&&i===list.length-1?' lean':''}"><button class="book" data-act="book-pull" data-s="${esc(s.id)}" data-t="${esc(t)}" style="width:${w}px;height:${ht}px;background:${SPINES[order.indexOf(t)%SPINES.length]}" aria-label="${esc(t)}, 구절 ${l.length}, 펼치기"><span class="bt">${esc(t)}</span><span class="bn">${l.length}</span></button></span>`}).join('');
-    return `<section class="spage" aria-label="${esc(s.name)} 책장"><div class="shelf-h"><b>${esc(s.name)}</b><span>책 ${s.g.size}</span></div><div class="books">${books}<span class="slot">${PLANT}</span></div></section>`}).join('');
-  return pages;
+  const qs=bookQuotes();const mode=ui.shelfMode;
+  const toggle=`<div class="bkmode" data-m="${mode}" role="group" aria-label="책장 보기"><button data-act="shelf-mode" data-v="book" aria-pressed="${mode==='book'}">책</button><button data-act="shelf-mode" data-v="author" aria-pressed="${mode==='author'}">저자</button></div>`;
+  if(!qs.length&&!S.shelves.length)return `${toggle}<div class="empty"><span class="ring"></span>책 구절을 주우면 여기 책장에 꽂혀요.</div>${shelfMaker()}`;
+  const amap=authorMap(qs);
+  const titles=[...new Set([...qs].reverse().map(f=>f.book.title))];   // 처음 주운 순서 (색 순서)
+  const authors=[...new Set(titles.map(t=>authorKey(amap.get(t))))];
+  const shelved=new Set(S.shelves.flatMap(s=>s.books));
+  const rows=[...S.shelves.map(s=>({id:s.id,name:s.name,titles:titles.filter(t=>s.books.includes(t))})),
+    {id:NONE,name:S.shelves.length?'아직 꽂지 않은 책':'내 책장',titles:titles.filter(t=>!shelved.has(t))}].filter(r=>r.id!==NONE||r.titles.length);
+  const cnt=t=>qs.filter(f=>f.book.title===t).length;
+  const html=rows.map(r=>{
+    let items;
+    if(mode==='author'){const g=new Map();r.titles.forEach(t=>{const a=authorKey(amap.get(t));g.set(a,(g.get(a)||0)+cnt(t))});items=[...g].map(([a,n],i,arr)=>spine(a,n,SPINES[authors.indexOf(a)%SPINES.length],i,arr.length,'저자 펼치기'))}
+    else items=r.titles.map((t,i)=>spine(t,cnt(t),SPINES[titles.indexOf(t)%SPINES.length],i,r.titles.length,'펼치기'));
+    const head=ui.shelfEdit===r.id?`<div class="shelf-edit"><input type="text" id="shelf-name" value="${esc(r.name)}" aria-label="책장 이름"><button class="btn small primary" data-act="shelf-rename">저장</button><button class="btn small" data-act="shelf-edit-no">취소</button></div><p class="err" id="shelf-name-err" hidden></p><div class="row" style="margin:-4px 2px 10px"><button class="link" data-act="shelf-del">이 책장 지우기</button><span class="meta">책과 구절은 남아요</span></div>`
+      :`<div class="shelf-h"><b>${esc(r.name)}</b><span>${r.id===NONE?'':`<button class="link" data-act="shelf-edit" data-id="${esc(r.id)}">고치기</button> · `}${mode==='author'?'저자':'책'} ${items.length}</span></div>`;
+    const empty=items.length?'':`<span class="shelf-empty">책을 펼쳐 이 책장을 고르면 여기에 꽂혀요</span>`;
+    return `<section class="spage" aria-label="${esc(r.name)} 책장">${head}<div class="books">${items.join('')}${empty}<span class="slot">${PLANT}</span></div></section>`}).join('');
+  return toggle+html+shelfMaker();
+}
+function shelfMaker(){
+  return ui.shelfNew?`<div class="shelf-make"><label class="field"><span>새 책장 이름</span><input type="text" id="new-shelf" placeholder="예: 곁에 두는 책, 다시 읽을 시집"></label><p class="err" id="new-shelf-err" hidden></p><div class="row" style="margin-top:10px"><button class="btn small primary" data-act="shelf-new">만들기</button><button class="btn small" data-act="shelf-new-no">취소</button></div></div>`
+    :`<button class="shelf-add" data-act="shelf-new-open"><span aria-hidden="true">+</span> 책장 만들기</button>`;
 }
 function openBook(){
-  const {s,t}=ui.shelf;const l=shelfQuotes(s,t);
-  const shelfName=s===NONE?(S.drawers.length?'서랍 밖':''):(drawerOf(s)||{}).name;
+  const {m,k}=ui.shelf;const qs=bookQuotes();
+  if(m==='author'){
+    const amap=authorMap(qs);const l=qs.filter(f=>authorKey(amap.get(f.book.title))===k);const nb=new Set(l.map(f=>f.book.title)).size;
+    return `<header class="bar"><button class="meta" data-act="book-close">‹ 책장에 꽂기</button><span class="meta">구절 ${l.length}</span></header>
+    <article class="opened"><h2>${esc(k)}</h2><p class="by">책 ${nb}권 · 구절 ${l.length}</p><div class="rule"></div>
+    ${l.map(f=>`<button class="passage" data-act="open" data-id="${esc(f.id)}"><span class="pg">《${esc(f.book.title)}》${f.book.page?` p.${esc(f.book.page)}`:''}</span><p>${esc(f.text)}</p><span class="meta">${fd(f.date)}</span></button>`).join('')}</article>`;
+  }
+  const l=qs.filter(f=>f.book.title===k);const a=authorMap(l).get(k);
+  const chips=S.shelves.length?`<p class="label" style="margin-top:0">꽂아 둘 책장</p><div class="chips">${S.shelves.map(s=>`<button class="chip" data-act="shelf-put" data-id="${esc(s.id)}" aria-pressed="${s.books.includes(k)}">${esc(s.name)}</button>`).join('')}</div>`
+    :`<p class="hint" style="margin:0">책장을 만들면 여기서 골라 꽂을 수 있어요.</p>`;
   return `<header class="bar"><button class="meta" data-act="book-close">‹ 책장에 꽂기</button><span class="meta">구절 ${l.length}</span></header>
-  <article class="opened"><h2>${esc(t)}</h2><p class="by">${esc(l[0].book.author||'')}${l[0].book.author&&shelfName?' · ':''}${shelfName?`${esc(shelfName)} 칸`:''}</p><div class="rule"></div>
-  ${l.map(f=>`<button class="passage" data-act="open" data-id="${esc(f.id)}">${f.book.page?`<span class="pg">p.${esc(f.book.page)}</span>`:''}<p>${esc(f.text)}</p><span class="meta">${fd(f.date)}</span></button>`).join('')}</article>`;
+  <article class="opened"><h2>${esc(k)}</h2><p class="by">${esc(a||'')}</p><div class="rule"></div>
+  ${l.map(f=>`<button class="passage" data-act="open" data-id="${esc(f.id)}">${f.book.page?`<span class="pg">p.${esc(f.book.page)}</span>`:''}<p>${esc(f.text)}</p><span class="meta">${fd(f.date)}</span></button>`).join('')}</article>
+  <div class="shelf-pick">${chips}</div>`;
+}
+function bookOpenValid(){
+  if(!ui.shelf)return false;const qs=bookQuotes();
+  if(ui.shelf.m==='author'){const amap=authorMap(qs);return qs.some(f=>authorKey(amap.get(f.book.title))===ui.shelf.k)}
+  return qs.some(f=>f.book.title===ui.shelf.k);
+}
+// 시간: 탁상 달력. 한 달씩 넘기고(화살표·옆으로 밀기), 주운 날에 점. 날짜를 누르면 그날 조각, 아니면 그 달 조각
+const monthKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+function calRange(all){const ks=all.map(f=>monthKey(new Date(f.date)));const now=monthKey(new Date());const lo=ks.reduce((a,b)=>a<b?a:b,now);const hi=ks.reduce((a,b)=>a>b?a:b,now);return [lo,hi]}
+function shiftMonth(k,n){const [y,m]=k.split('-').map(Number);return monthKey(new Date(y,m-1+n,1))}
+function calendar(all){
+  const [lo,hi]=calRange(all);
+  if(!ui.calMonth||ui.calMonth<lo||ui.calMonth>hi){const now=monthKey(new Date());ui.calMonth=all.some(f=>monthKey(new Date(f.date))===now)?now:(all[0]?monthKey(new Date(all[0].date)):now);ui.calDay=null}
+  const [y,m]=ui.calMonth.split('-').map(Number);
+  const inMonth=all.filter(f=>monthKey(new Date(f.date))===ui.calMonth);
+  const byDay=groupBy(inMonth,f=>dayKey(new Date(f.date)));
+  const first=new Date(y,m-1,1).getDay();const days=new Date(y,m,0).getDate();const today=dayKey();
+  let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let d=1;d<=days;d++){const k=`${y}-${pad(m)}-${pad(d)}`;const n=(byDay.get(k)||[]).length;const sun=(first+d-1)%7===0;
+    const cls=`${k===today?' today':''}${sun?' sun':''}${ui.calDay===k?' sel':''}`;
+    cells+=n?`<button class="cd has${cls}" data-act="cal-day" data-d="${k}" aria-label="${m}월 ${d}일, 조각 ${n}" aria-pressed="${ui.calDay===k}">${d}<i>${'<b></b>'.repeat(Math.min(n,3))}</i></button>`:`<span class="cd${cls}">${d}</span>`}
+  const anim=ui.calAnim?` flip-${ui.calAnim}`:'';ui.calAnim=null;
+  const dayList=ui.calDay?(byDay.get(ui.calDay)||[]):inMonth;
+  const listH=ui.calDay?`<b>${m}월 ${+ui.calDay.slice(8)}일 ${DOW[new Date(y,m-1,+ui.calDay.slice(8)).getDay()]}요일</b><span><button class="link" data-act="cal-day" data-d="${ui.calDay}">이달 전체 보기</button></span>`:`<b>${m}월에 주운 조각</b><span>${inMonth.length}</span>`;
+  return `<div class="cal${anim}" id="cal"><div class="cal-rings" aria-hidden="true"><i></i><i></i></div>
+    <div class="cal-h"><button data-act="cal-move" data-n="-1" aria-label="지난달" ${ui.calMonth<=lo?'disabled':''}>‹</button><div class="cal-t"><b>${m}</b><span>${y}</span></div><button data-act="cal-move" data-n="1" aria-label="다음 달" ${ui.calMonth>=hi?'disabled':''}>›</button></div>
+    <div class="cal-g">${[...DOW].map((w,i)=>`<span class="cw${i?'':' sun'}">${w}</span>`).join('')}${cells}</div></div>
+    <div class="group-h">${listH}</div><div class="list">${dayList.map(f=>fragRow(f)).join('')||`<div class="empty" style="padding:28px 10px">이 달에는 주운 조각이 없어요.</div>`}</div>`;
+}
+function calSetup(){
+  const c=$('#cal');if(!c)return;let x0=null,y0=null;
+  c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  c.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){const b=c.querySelector(`[data-act="cal-move"][data-n="${dx<0?1:-1}"]`);if(b&&!b.disabled)b.click()}},{passive:true});
 }
 // 장소: 엽서 꽂이 (장소 이름의 첫 부분으로 묶음)
 const placeKey=f=>f.place.split(',')[0].trim();
@@ -503,7 +620,7 @@ function openPlace(){
 function viewDrawer(){
   const v=ui.dview;const all=[...S.fragments].sort(byNew);let body='';
   if(ui.drawer&&ui.drawer!==NONE&&!drawerOf(ui.drawer))ui.drawer=null;
-  if(ui.shelf&&(v!=='books'||!shelfQuotes(ui.shelf.s,ui.shelf.t).length))ui.shelf=null;
+  if(ui.shelf&&(v!=='books'||!bookOpenValid()))ui.shelf=null;
   if(v==='books'&&ui.shelf)return openBook();
   if(ui.place&&(v!=='places'||!inPlace(ui.place).length))ui.place=null;
   if(v==='places'&&ui.place)return openPlace();
@@ -511,7 +628,7 @@ function viewDrawer(){
   if(v==='drawers')body=drawerHome();
   else if(!all.length)body=`<div class="empty"><span class="ring"></span>서랍이 비어 있어요.<br>+ 버튼으로 첫 조각을 주워 보세요.</div>`;
   else if(v==='time'){
-    groupBy(all,f=>{const d=new Date(f.date);return `${d.getFullYear()}년 ${d.getMonth()+1}월`}).forEach((l,k)=>{body+=`<div class="group-h"><b>${k}</b><span>${l.length}</span></div><div class="list">${l.map(f=>fragRow(f)).join('')}</div>`});
+    body=calendar(all);
   }else if(v==='books'){
     body=bookshelf();
   }else if(v==='places'){
@@ -813,6 +930,7 @@ function afterRender(){
   document.querySelectorAll('textarea.auto-h').forEach(autosize);
   fillPhotos();
   if(ui.tab==='card')drawCard();
+  calSetup();
   const t=topItem();if(t&&t.k==='highlight')hlSetup();
 }
 function autosize(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
@@ -1215,7 +1333,7 @@ const ACT={
     if(el.classList.contains('drawer')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('opening');setTimeout(open,220)}else open();
   },
   'book-pull'(el){
-    const open=()=>{ui.shelf={s:el.dataset.s,t:el.dataset.t};renderView();afterRender();$('#view').scrollTop=0};
+    const open=()=>{ui.shelf={m:ui.shelfMode,k:el.dataset.k};renderView();afterRender();$('#view').scrollTop=0};
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('pulling');setTimeout(open,200)}else open();
   },
   'place-pull'(el){
@@ -1223,6 +1341,19 @@ const ACT={
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('pulling');setTimeout(open,200)}else open();
   },
   'place-close'(){ui.place=null;renderView();afterRender()},
+  'shelf-mode'(el){if(ui.shelfMode===el.dataset.v)return;ui.shelfMode=el.dataset.v;const t=el.parentNode;t.dataset.m=el.dataset.v;setTimeout(()=>{renderView();afterRender()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:200)},
+  'shelf-new-open'(){ui.shelfNew=true;renderView();afterRender();const i=$('#new-shelf');if(i)i.focus()},
+  'shelf-new-no'(){ui.shelfNew=false;renderView();afterRender()},
+  'shelf-new'(){const r=addShelf($('#new-shelf').value);if(r.err){const e=$('#new-shelf-err');e.textContent=r.err;e.hidden=false;return}ui.shelfNew=false;renderAll();toast(`'${r.s.name}' 책장을 만들었어요. 책을 펼쳐 꽂아 보세요`)},
+  'shelf-edit'(el){ui.shelfEdit=el.dataset.id;renderView();afterRender();const i=$('#shelf-name');if(i)i.focus()},
+  'shelf-edit-no'(){ui.shelfEdit=null;renderView();afterRender()},
+  'shelf-rename'(){const s=shelfOf(ui.shelfEdit);const name=($('#shelf-name').value||'').trim().replace(/\s+/g,' ');const e=$('#shelf-name-err');
+    const err=!name?'책장 이름을 적어 주세요.':name.length>30?'이름은 30자 안으로 적어 주세요.':S.shelves.some(x=>x!==s&&x.name===name)?'같은 이름의 책장이 이미 있어요.':'';
+    if(err){e.textContent=err;e.hidden=false;return}s.name=name;save();ui.shelfEdit=null;renderAll()},
+  'shelf-del'(){const s=shelfOf(ui.shelfEdit);S.shelves=S.shelves.filter(x=>x!==s);save();ui.shelfEdit=null;renderAll();toast('책장을 지웠어요. 책은 그대로 있어요')},
+  'shelf-put'(el){const s=shelfOf(el.dataset.id);const k=ui.shelf.k;s.books=s.books.includes(k)?s.books.filter(t=>t!==k):[...s.books,k];save();renderView();afterRender()},
+  'cal-move'(el){const n=+el.dataset.n;ui.calMonth=shiftMonth(ui.calMonth,n);ui.calDay=null;ui.calAnim=matchMedia('(prefers-reduced-motion: reduce)').matches?null:(n>0?'next':'prev');renderView();afterRender()},
+  'cal-day'(el){ui.calDay=ui.calDay===el.dataset.d?null:el.dataset.d;renderView();afterRender()},
   'book-close'(){ui.shelf=null;renderView();afterRender()},
   'drawer-close'(){ui.drawer=null;ui.drawerEdit=null;ui.drawerDelAsk=false;renderView();afterRender()},
   'drawer-new'(){const r=addDrawer($('#new-drawer').value);if(r.err){const e=$('#new-drawer-err');e.textContent=r.err;e.hidden=false;return}renderAll();toast(`'${r.d.name}' 서랍을 만들었어요`)},
@@ -1300,7 +1431,7 @@ const ACT={
   'del-ask'(){ui.delAsk=true;renderLayer();afterRender();reveal('[data-act="del-yes"]')},
   'del-no'(){ui.delAsk=false;renderLayer();afterRender()},
   async 'del-yes'(el){const id=el.dataset.id;const f=frag(id);if(f&&f.photo)await photoDel(f.photo);if(f)for(const p of f.photos||[])await photoDel(p);S.fragments=S.fragments.filter(x=>x.id!==id);S.books.forEach(b=>b.chapters.forEach(c=>c.blocks=c.blocks.filter(x=>!(x.t==='q'&&x.fid===id))));save();ui.stack.pop();ui.delAsk=false;renderAll();toast('지웠어요')},
-  dview(el){ui.dview=el.dataset.v;ui.drawer=null;ui.shelf=null;ui.place=null;renderView();afterRender()},
+  dview(el){ui.dview=el.dataset.v;ui.drawer=null;ui.shelf=null;ui.place=null;ui.shelfEdit=null;ui.shelfNew=false;renderView();afterRender()},
   tag(el){ui.tag=ui.tag===el.dataset.v?null:el.dataset.v;renderView();afterRender()},
   'card-pick'(el){ui.card.fid=el.dataset.id;ui.card.caption=null;const f=frag(el.dataset.id);if(f.photo&&f.type==='scene')ui.card.tpl='photo';renderAll()},
   'card-tpl'(el){ui.card.tpl=el.dataset.v;renderView();afterRender()},
@@ -1413,14 +1544,14 @@ window.addEventListener('resize',()=>{const t=topItem();if(t&&t.k==='highlight')
    오늘 화면에서는 한 번 누르면 안내만 하고, 2.5초 안에 한 번 더 누르면 앱을 닫는다.
    (크롬은 사용자가 누르지 않은 상태에서 쌓은 기록을 건너뛰므로, 기록은 터치·클릭 직후에 쌓는다) */
 const nav={hist:0,ignore:false,exitAt:0};
-function transient(){return !!(ui.editing||ui.delAsk||ui.pick||ui.resetAsk||ui.drawerEdit||ui.drawerDelAsk||ui.newDrawerFor||ui.restore)}
+function transient(){return !!(ui.editing||ui.delAsk||ui.pick||ui.resetAsk||ui.drawerEdit||ui.drawerDelAsk||ui.newDrawerFor||ui.restore||ui.shelfEdit||ui.shelfNew)}
 function appDepth(){return (transient()?1:0)+ui.stack.length+(ui.tab==='drawer'&&(ui.drawer||ui.shelf||ui.place)?1:0)+(ui.tab==='book'&&ui.pid?1:0)+(ui.tab!=='home'?1:0)}
 function navSync(){
   const target=appDepth()+1;   // +1 = 오늘 화면에서 종료를 한 번 막아 주는 칸
   if(nav.hist>target){const n=nav.hist-target;nav.hist=target;nav.ignore=true;history.go(-n)}
   else while(nav.hist<target){history.pushState({il:nav.hist+1},'');nav.hist++}
 }
-function clearTransient(){ui.editing=false;ui.delAsk=false;ui.pick=false;ui.resetAsk=null;ui.drawerEdit=null;ui.drawerDelAsk=false;ui.newDrawerFor=null;ui.restore=null}
+function clearTransient(){ui.editing=false;ui.delAsk=false;ui.pick=false;ui.resetAsk=null;ui.drawerEdit=null;ui.drawerDelAsk=false;ui.newDrawerFor=null;ui.restore=null;ui.shelfEdit=null;ui.shelfNew=false}
 function goBack(){
   if(transient()){clearTransient();renderAll();return true}
   if(ui.stack.length){ACT.back();return true}
