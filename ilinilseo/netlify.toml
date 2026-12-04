@@ -3,9 +3,13 @@
 
 [build]
   publish = "."   # ilinilseo 폴더 자체를 사이트 루트(/)로 배포
-  # 이 폴더에 변경이 없으면 빌드를 건너뜀 (다른 앱만 고친 커밋은 배포 안 함)
-  # 단, 첫 빌드처럼 비교할 이전 커밋이 없거나 같은 커밋이면 항상 빌드 (종료 코드 0 = 건너뜀, 1 = 빌드)
-  ignore  = "[ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ."
+  # 이 커밋이 바로 앞 커밋(HEAD^)에 비해 이 폴더를 바꾸지 않았으면 빌드를 건너뜀 (다른 앱만 고친 커밋은 배포 안 함)
+  # 종료 코드 0 = 건너뜀, 그 밖 = 빌드. 앞 커밋을 찾을 수 없으면 항상 빌드
+  #
+  # 예전에는 $CACHED_COMMIT_REF(이 사이트가 '마지막으로 빌드한' 커밋)와 비교했는데, 그건 PR 미리보기 빌드도 포함한다.
+  # 그래서 PR 미리보기가 먼저 빌드되면, 병합 커밋은 그 미리보기와 내용이 같아 "바뀐 게 없음"으로 판정되어
+  # 실제 사이트(main) 배포가 계속 건너뛰어졌다 (PR #22·#24 병합 때 발생). 병합 커밋의 HEAD^는 병합 전 main이라 PR 변경이 그대로 잡힌다.
+  ignore  = "git rev-parse -q --verify HEAD^ >/dev/null && git diff --quiet HEAD^ HEAD -- ."
 
 # 서비스 워커는 항상 새로 받게 (새 버전이 바로 반영되도록)
 [[headers]]
