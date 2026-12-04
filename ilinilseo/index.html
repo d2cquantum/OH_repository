@@ -342,6 +342,8 @@ const PLATES={leaf:'#56704F',clay:'#A8795A',sea:'#56798A',dusk:'#78728C',sand:'#
 const TYPES={quote:'구절',scene:'장면',thought:'생각'};
 const WEATHER=['맑음','흐림','비','눈','바람'];
 const HL_W=[0.025,0.036,0.052];   // 형광펜 굵기(사진 너비 대비): 손가락으로 칠해도 줄이 잘 덮이도록 두껍게
+// 사진 고르기 방식: line(줄 누르기, 기본) · box(네모) · pen(형광펜). 예전 저장값(il-hl-mode)은 쓰지 않고 새 기본값으로 시작
+function hlMode(){try{const m=localStorage.getItem('il-hl-mode2');if(m==='box'||m==='pen'||m==='line')return m}catch(e){}return 'line'}
 const wideMQ=matchMedia('(min-width:700px)');
 const isWide=()=>wideMQ.matches;
 
@@ -753,15 +755,17 @@ function layerCapture(){
 }
 function layerHighlight(){
   const h=ui.hl;if(!h)return emptyPane();
-  const box=h.mode!=='pen';
-  const modes=[['box','네모로 감싸기'],['pen','형광펜으로 칠하기']].map(([k,l])=>`<button data-act="hl-mode" data-v="${k}" aria-pressed="${(box?'box':'pen')===k}">${l}</button>`).join('');
+  const box=h.mode==='box',line=h.mode==='line';
+  const modes=[['line','줄 누르기'],['box','네모'],['pen','형광펜']].map(([k,l])=>`<button data-act="hl-mode" data-v="${k}" aria-pressed="${h.mode===k}">${l}</button>`).join('');
+  const lb=h.target==='share'?null:lastBook();
   const lv=[['가늘게',0],['보통',1],['굵게',2]].map(([l,i])=>`<button data-act="hl-w" data-v="${i}" aria-pressed="${h.level===i}">${l}</button>`).join('');
   const body=`<div class="seg" style="margin-bottom:10px">${modes}</div>
-  <p class="hint" style="margin:0 0 12px">${box?'남기고 싶은 문장을 손가락으로 끌어 네모로 감싸세요. 네모 안의 글자를 모두 읽어요. 여러 개 그려도 돼요.':'남기고 싶은 문장 위를 손가락으로 문질러 칠하세요. 줄에 조금만 걸쳐도 그 줄을 읽어요.'}</p>
-  <div class="hl-wrap"><canvas id="hl-canvas" aria-label="${box?'네모를 그릴 사진':'형광펜을 칠할 사진'}"></canvas></div>
-  <div class="hl-tools">${box?'<span></span>':`<div class="seg">${lv}</div>`}<div class="row"><button class="btn small" data-act="hl-undo">되돌리기</button><button class="btn small" data-act="hl-clear">모두 지우기</button></div></div>
+  <p class="hint" style="margin:0 0 12px">${line?'사진 속 글자 줄을 찾아 두었어요. 남기고 싶은 줄을 톡톡 누르거나 손가락으로 쓸어 고르세요. 다시 누르면 빠져요.':box?'남기고 싶은 문장을 손가락으로 끌어 네모로 감싸세요. 네모 안의 글자를 모두 읽어요. 여러 개 그려도 돼요.':'남기고 싶은 문장 위를 손가락으로 문질러 칠하세요. 줄에 조금만 걸쳐도 그 줄을 읽어요.'}</p>
+  <div class="hl-wrap"><canvas id="hl-canvas" aria-label="${line?'줄을 고를 사진':box?'네모를 그릴 사진':'형광펜을 칠할 사진'}"></canvas></div>
+  <div class="hl-tools">${box||line?'<span></span>':`<div class="seg">${lv}</div>`}<div class="row"><button class="btn small" data-act="hl-undo">되돌리기</button><button class="btn small" data-act="hl-clear">모두 지우기</button></div></div>
   <div class="status" id="hl-status" role="status"></div>
   <div style="margin-top:10px"><button class="btn primary" id="hl-go" data-act="hl-read" style="width:100%">고른 부분 읽어서 저장</button></div>
+  ${lb?`<p class="hint" style="text-align:center;margin-top:10px">《${esc(lb.book.title)}》${lb.book.author?' '+esc(lb.book.author):''}에 이어서 저장해요 · 쪽 번호는 사진에서 찾아요<br>다른 책이면 저장한 뒤 고치기에서 바꿔 주세요</p>`:''}
   <p class="hint" style="text-align:center">사진은 이 폰 안에서만 읽어요. 처음 한 번은 글자 읽기 데이터를 받느라 조금 걸려요.</p>`;
   return sheet('형광펜','<button data-act="back">‹ 다시 고르기</button>','<button data-act="hl-manual">직접 쓰기</button>',body);
 }
@@ -779,7 +783,8 @@ function layerShare(){
   <p class="label">스크린샷</p>
   <div class="shots">${d.photos.map((id,i)=>`<div class="shot"><img data-photo="${esc(id)}" alt="스크린샷 ${i+1}"><div class="row" style="justify-content:space-between"><button class="btn small" data-act="sh-read" data-id="${esc(id)}">글 고르기</button><button class="link" data-act="sh-unshot" data-id="${esc(id)}">빼기</button></div></div>`).join('')}
     ${d.photos.length<SHOT_MAX?`<label class="shot add"><span>+ 스크린샷 추가</span><input class="vh" type="file" id="sh-file" accept="image/*" multiple></label>`:''}</div>
-  <p class="hint">${ed?'스크린샷을 더하거나 뺄 수 있어요.':'다른 앱에서 스크린샷을 이어서 공유해도 여기에 붙어요(15분 안).'} <b>글 고르기</b>로 화면 속 ${yt?'자막':l&&l.kind==='instagram'?'캡션':'글'}을 네모로 감싸면 아래 칸에 옮겨 적어요.</p>
+  <p class="hint">${ed?'스크린샷을 더하거나 뺄 수 있어요.':'다른 앱에서 스크린샷을 이어서 공유해도 여기에 붙어요(15분 안).'} 스크린샷을 받으면 글자를 모두 읽어 아래 칸에 적어 두어요. 한 장에서 원하는 줄만 옮기려면 <b>글 고르기</b>를 누르세요.</p>
+  ${d.photos.length?`<div class="row" style="margin-top:8px"><button class="btn small" data-act="sh-readall">스크린샷 글 모두 읽기</button></div><div class="status" id="sh-ocr" role="status"></div>`:''}
   <label class="field"><span>남길 글</span><textarea class="auto-h serif" data-share="text" rows="3" placeholder="${yt?'그 장면에서 들은 말':'마음에 남은 문장'}">${esc(d.text)}</textarea></label>
   <div class="field"><span>종류</span><div class="seg">${seg}</div></div>
   ${S.drawers.length?`<div class="field"><span>서랍</span><div class="chips">${S.drawers.map(x=>`<button class="chip" data-act="sh-drawer" data-d="${esc(x.id)}" aria-pressed="${d.drawers.includes(x.id)}">${esc(x.name)}</button>`).join('')}</div></div>`:''}
@@ -911,6 +916,8 @@ function afterRender(){
   document.querySelectorAll('textarea.auto-h').forEach(autosize);
   fillPhotos();
   if(ui.tab==='card')drawCard();
+  // 스크린샷이 담긴 새 공유: 글이 비어 있으면 한 번 자동으로 모두 읽음
+  {const t=topItem(),d=ui.share;if(t&&t.k==='share'&&d&&!d.editFid&&d.photos.length&&!(d.text||'').trim()&&!d.autoRead){d.autoRead=true;shareSave();setTimeout(()=>shareReadAll(true),300)}}
   calSetup();
   const t=topItem();if(t&&t.k==='highlight')hlSetup();
 }
@@ -991,8 +998,10 @@ function markPosted(f){f.posted=(f.posted||[]).concat(new Date().toISOString());
 function fileToCanvas(file,max){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c)};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
 // 표시(strokes)는 두 종류: 형광펜 {w, pts:[[x,y]…]} / 네모 {box:[x0,y0,x1,y1]} (모두 사진 좌표)
 const normBox=b=>[Math.min(b[0],b[2]),Math.min(b[1],b[3]),Math.max(b[0],b[2]),Math.max(b[1],b[3])];
-function hlPaint(ctx,scale,oy=0){
+function hlPaint(ctx,scale,oy=0,exp=false){
   const h=ui.hl;ctx.drawImage(h.img,0,-oy*scale,h.img.width*scale,h.img.height*scale);
+  if(!exp&&h.mode==='line'&&h.lines){ctx.save();ctx.strokeStyle='rgba(158,111,69,0.55)';ctx.lineWidth=Math.max(1,h.img.width*0.0016*scale);ctx.setLineDash([6,5]);
+    h.lines.forEach((l,i)=>{if(h.sel.includes(i))return;const [x0,y0,x1,y1]=l.b;ctx.strokeRect(x0*scale,(y0-oy)*scale,(x1-x0)*scale,(y1-y0)*scale)});ctx.restore()}
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.lineCap='round';ctx.lineJoin='round';
   h.strokes.forEach(s=>{
     if(s.box){const [x0,y0,x1,y1]=normBox(s.box);ctx.fillStyle='rgba(255,210,0,0.32)';ctx.fillRect(x0*scale,(y0-oy)*scale,(x1-x0)*scale,(y1-y0)*scale);
@@ -1015,6 +1024,13 @@ function hlSetup(){
   const dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr);
   h.view=cv.width/h.img.width;hlDraw();
   const pt=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*h.img.width,(e.clientY-b.top)/b.height*h.img.height]};
+  if(h.mode==='line'){
+    if(!h.lines&&!h.scanning)hlScan();
+    cv.onpointerdown=e=>{e.preventDefault();if(!h.lines)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const i=lineAt(pt(e));if(i<0){h.drag=null;return}h.drag={add:!h.sel.includes(i)};lineSet(i,h.drag.add)};
+    cv.onpointermove=e=>{if(!h.drag)return;const i=lineAt(pt(e));if(i>=0)lineSet(i,h.drag.add)};
+    cv.onpointerup=cv.onpointercancel=()=>{h.drag=null};
+    return;
+  }
   cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=pt(e);
     h.drawing=h.mode==='pen'?{w:h.img.width*HL_W[h.level],pts:[p]}:{box:[p[0],p[1],p[0],p[1]]};h.strokes.push(h.drawing);hlDraw();hlStatus('')};
   cv.onpointermove=e=>{const d=h.drawing;if(!d)return;const p=pt(e);if(d.box){d.box[2]=p[0];d.box[3]=p[1]}else d.pts.push(p);hlDraw()};
@@ -1023,12 +1039,43 @@ function hlSetup(){
     // 톡 누르기만 한 아주 작은 네모는 버림
     if(d.box[2]-d.box[0]<h.img.width*0.03||d.box[3]-d.box[1]<h.img.height*0.008){h.strokes.splice(h.strokes.indexOf(d),1);hlDraw();hlStatus('손가락을 끌어서 네모를 그려 주세요.')}};
 }
+// 줄 누르기: 사진 전체를 한 번 읽어 글자 줄의 자리(사진 좌표)를 찾아 두고, 누른 줄만 고른다
+function lineAt(p){const h=ui.hl;if(!h.lines)return -1;let best=-1,bd=Infinity;
+  h.lines.forEach((l,i)=>{const [x0,y0,x1,y1]=l.b;const lh=y1-y0;if(p[0]<x0-lh||p[0]>x1+lh)return;const d=p[1]<y0?y0-p[1]:p[1]>y1?p[1]-y1:0;if(d<bd&&d<=lh*0.6){bd=d;best=i}});return best}
+function lineSet(i,on){const h=ui.hl;const has=h.sel.includes(i);if(on===has)return;if(on)h.sel.push(i);else h.sel=h.sel.filter(x=>x!==i);hlSyncSel();hlDraw();hlStatus('')}
+// 고른 줄을 네모 표시로 바꿔 둔다 → 저장 사진·읽기 범위가 네모와 똑같이 동작
+function hlSyncSel(){const h=ui.hl;if(!h.sel)h.sel=[];if(!h.lines){h.strokes=[];return}const pad=l=>{const q=(l.b[3]-l.b[1])*0.18;return [l.b[0]-q,l.b[1]-q,l.b[2]+q,l.b[3]+q]};h.strokes=[...h.sel].sort((a,b)=>h.lines[a].b[1]-h.lines[b].b[1]).map(i=>({box:pad(h.lines[i])}))}
+// 사진 전체를 흑백·대비 보정해 확대 (스크린샷 읽기도 같이 씀)
+function fullCrop(img){
+  const s=Math.min(2,Math.max(1,1800/img.width));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);
+  const im=x.getImageData(0,0,c.width,c.height);const d=im.data;
+  for(let i=0;i<d.length;i+=4){let g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];g=Math.max(0,Math.min(255,(g-128)*1.4+150));d[i]=d[i+1]=d[i+2]=g}
+  x.putImageData(im,0,0);return {canvas:c,oy:0,s};
+}
+async function hlScan(){
+  const h=ui.hl;if(!h||h.scanning)return;h.scanning=true;h.sel=h.sel||[];
+  hlStatus('<span class="dot"></span><span>글자 줄을 찾고 있어요</span>');
+  try{
+    const worker=await ocrWorker(m=>{if(ui.hl!==h)return;const pct=m.progress?` ${Math.round(m.progress*100)}%`:'';
+      if(/load|download/i.test(m.status||''))hlStatus('<span class="dot"></span><span>처음 한 번 글자 읽기 데이터를 받는 중'+pct+'</span>');
+      else if(/recogniz/i.test(m.status||''))hlStatus('<span class="dot"></span><span>글자 줄을 찾고 있어요'+pct+'</span>')});
+    const crop=fullCrop(h.img);const {data}=await worker.recognize(crop.canvas,{},{blocks:true});
+    if(ui.hl!==h)return;
+    const lines=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>{
+      const t=(l.text||'').replace(/\s/g,'');if(t.length<2||(l.confidence||0)<30||!l.bbox)return;
+      const bb=l.bbox;lines.push({b:[bb.x0/crop.s,bb.y0/crop.s,bb.x1/crop.s,bb.y1/crop.s]})})));
+    h.scan={data,crop};h.lines=lines;hlSyncSel();hlDraw();
+    hlStatus(lines.length?'':'글자 줄을 찾지 못했어요. 위의 <b>네모</b>로 바꿔 직접 감싸 보세요.');
+  }catch(e){if(ui.hl===h)hlStatus((navigator.onLine?'글자 줄을 찾지 못했어요.':'처음 한 번은 글자 읽기 데이터를 받아야 해서 인터넷이 필요해요.')+' 위의 <b>네모</b>로 바꿔 보세요.')}
+  finally{h.scanning=false}
+}
 function hlDraw(){const cv=$('#hl-canvas');if(!cv||!ui.hl)return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);hlPaint(x,ui.hl.view)}
 function hlExport(maxSide,crop){
   const h=ui.hl;let oy=0,hh=h.img.height;const w=h.img.width;
   if(crop){const m=markBounds();oy=Math.max(0,m.y0-m.p*1.6);hh=Math.min(h.img.height,m.y1+m.p*1.6)-oy}
   const s=Math.min(1,maxSide/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.max(1,Math.round(hh*s));
-  hlPaint(c.getContext('2d'),s,oy);return c;
+  hlPaint(c.getContext('2d'),s,oy,true);return c;
 }
 function hlStatus(html){const el=$('#hl-status');if(el)el.innerHTML=html}
 function hlToManual(msg){
@@ -1119,18 +1166,26 @@ function pickHighlighted(lines,crop,mark){
 }
 // 위·아래 여백에서 쪽 번호 찾기
 async function findPage(worker){
-  const h=ui.hl;const band=Math.round(h.img.height*0.09);let best=null;
+  const h=ui.hl;const num=w=>/^\d{1,4}$/.test((w.text||'').trim());
+  // 줄 누르기로 사진 전체를 이미 읽었다면, 그 결과의 위·아래 12% 안 숫자부터 본다
+  if(h.scan){let b=null;const H=h.img.height;wordsOf(h.scan.data).flat().forEach(w=>{if(!num(w)||!w.bbox)return;const cy=(w.bbox.y0+w.bbox.y1)/2/h.scan.crop.s;
+      if((cy<H*0.12||cy>H*0.88)&&(!b||w.confidence>b.confidence))b={t:w.text.trim(),confidence:w.confidence}});
+    if(b&&b.confidence>=40)return b.t}
+  // 위·아래 띠를 2배로 키우고 흑백으로 만들어 다시 읽음 (작은 쪽 번호도 잡히게)
+  const band=Math.round(h.img.height*0.1);let best=null;
   for(const top of [0,h.img.height-band]){
-    const c=document.createElement('canvas');c.width=h.img.width;c.height=band;c.getContext('2d').drawImage(h.img,0,top,h.img.width,band,0,0,h.img.width,band);
+    const c=document.createElement('canvas');c.width=h.img.width*2;c.height=band*2;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(h.img,0,top,h.img.width,band,0,0,c.width,c.height);
+    const im=x.getImageData(0,0,c.width,c.height);const d=im.data;for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]-128)*1.4+150));d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);
     const {data}=await worker.recognize(c,{},{blocks:true});
-    wordsOf(data).flat().forEach(w=>{const t=(w.text||'').trim();if(/^\d{1,4}$/.test(t)&&(!best||w.confidence>best.confidence))best={t,confidence:w.confidence}});
+    wordsOf(data).flat().forEach(w=>{if(num(w)&&(!best||w.confidence>best.confidence))best={t:w.text.trim(),confidence:w.confidence}});
   }
-  return best&&best.confidence>=60?best.t:'';
+  return best&&best.confidence>=50?best.t:'';
 }
 let ocrBusy=false,ocrStopped=false;
 async function hlRead(){
   const h=ui.hl;if(!h||ocrBusy)return;ocrStopped=false;
-  if(!h.strokes.length){hlStatus(h.mode==='pen'?'먼저 남기고 싶은 부분을 형광펜으로 칠해 주세요.':'먼저 남기고 싶은 부분을 네모로 감싸 주세요.');return}
+  if(h.mode==='line'&&!h.lines){hlStatus(h.scanning?'아직 글자 줄을 찾고 있어요. 잠시만 기다려 주세요.':'글자 줄을 찾지 못했어요. 위의 <b>네모</b>로 바꿔 보세요.');return}
+  if(!h.strokes.length){hlStatus(h.mode==='line'?'먼저 남기고 싶은 줄을 눌러 골라 주세요.':h.mode==='pen'?'먼저 남기고 싶은 부분을 형광펜으로 칠해 주세요.':'먼저 남기고 싶은 부분을 네모로 감싸 주세요.');return}
   const go=$('#hl-go');go.disabled=true;ocrBusy=true;
   const show=t=>hlStatus(`<span class="dot"></span><span>${esc(t)}</span><button class="btn small" data-act="hl-stop" style="margin-left:auto">멈추기</button>`);
   show('글자 읽기 준비 중');
@@ -1142,6 +1197,7 @@ async function hlRead(){
       if(/load|download/i.test(m.status||''))show('처음 한 번 글자 읽기 데이터를 받는 중'+pct);
       else if(/recogniz/i.test(m.status||''))show('칠한 부분을 읽고 있어요'+pct);
     });
+    // 줄 누르기도 고른 줄을 네모로 바꿔 두었으므로, 그 부분만 확대해 다시 읽는다(사진 전체를 읽은 결과보다 띄어쓰기가 정확함)
     const crop=ocrCrop();
     const {data}=await worker.recognize(crop.canvas,{},{blocks:true});
     if(ui.hl!==myHl||ocrStopped)return;
@@ -1166,6 +1222,27 @@ async function hlRead(){
   }finally{ocrBusy=false}
 }
 
+// 공유받은 스크린샷을 차례로 모두 읽어 '남길 글'에 적는다 (인스타 여러 장, 유튜브 자막 화면 등). 폰 안에서만 읽음
+async function shareReadAll(auto){
+  const d=ui.share;if(!d||!d.photos.length||ocrBusy)return;ocrBusy=true;ocrStopped=false;
+  const st=t=>{const e=$('#sh-ocr');if(e)e.innerHTML=t};const parts=[];
+  try{
+    const worker=await ocrWorker(m=>{if(/load|download/i.test(m.status||''))st(`<span class="dot"></span><span>처음 한 번 글자 읽기 데이터를 받는 중${m.progress?' '+Math.round(m.progress*100)+'%':''}</span>`)});
+    for(let i=0;i<d.photos.length;i++){
+      if(ui.share!==d||ocrStopped)return;
+      st(`<span class="dot"></span><span>스크린샷 ${i+1}/${d.photos.length} 읽는 중</span><button class="btn small" data-act="hl-stop" style="margin-left:auto">멈추기</button>`);
+      const img=await photoToCanvas(d.photos[i],2200);const crop=fullCrop(img);
+      const {data}=await worker.recognize(crop.canvas,{},{blocks:true});
+      if(ui.share!==d||ocrStopped)return;
+      const t=pickHighlighted(wordsOf(data),crop,{pen:null,boxes:[[0,0,img.width,img.height]]});if(t)parts.push(t);
+    }
+    if(!parts.length){st('스크린샷에서 글자를 찾지 못했어요. <b>글 고르기</b>로 직접 골라 보세요.');return}
+    const joined=parts.length>1?parts.map((t,i)=>`(${i+1}) ${t}`).join('\n\n'):parts[0];
+    d.text=d.text&&d.text.trim()?d.text.trim()+'\n\n'+joined:joined;shareSave();renderLayer();afterRender();
+    toast(auto?'스크린샷의 글을 모두 읽어 적었어요. 필요 없는 부분은 지워 주세요':'스크린샷의 글을 읽어 적었어요');
+  }catch(e){if(ui.share===d)st(navigator.onLine?'글자를 읽지 못했어요. 다시 시도해 주세요.':'처음 한 번은 글자 읽기 데이터를 받아야 해서 인터넷이 필요해요.')}
+  finally{ocrBusy=false}
+}
 /* ---------- 링크·스크린샷 공유로 줍기 ----------
    유튜브·인스타그램 등에서 '공유 → 손갈피'를 누르면 sw.js가 받은 내용을 IndexedDB 'il-inbox'에 넣고 앱을 연다.
    15분 안에 이어서 공유한 링크와 스크린샷은 한 조각(공유 초안, localStorage 'il-share-draft')으로 합친다.
@@ -1305,7 +1382,7 @@ const ACT={
   tab(el){if(el.dataset.tab==='drawer'&&ui.tab==='drawer'){ui.drawer=null;ui.shelf=null;ui.place=null}ui.tab=el.dataset.tab;ui.stack=[];ui.resetAsk=null;renderAll();$('#view').scrollTop=0},
   settings(){ui.restore=null;push({k:'settings'});renderAll()},
   capture(){ui.draft=newDraft();push({k:'capture'});renderAll()},
-  'cap-manual'(){ui.draft.manual=true;renderLayer();afterRender();setTimeout(()=>{const t=$('#cap-text');if(t)t.focus()},50)},
+  'cap-manual'(){ui.draft.manual=true;const lb=lastBook();if(lb&&!ui.draft.title){ui.draft.title=lb.book.title;ui.draft.author=lb.book.author||''}renderLayer();afterRender();setTimeout(()=>{const t=$('#cap-text');if(t)t.focus()},50)},
   'cap-type'(el){ui.draft.type=el.dataset.v;renderLayer();afterRender()},
   'cap-drawer'(el){const d=ui.draft.drawers,id=el.dataset.d;const i=d.indexOf(id);i<0?d.push(id):d.splice(i,1);el.setAttribute('aria-pressed',i<0)},
   'drawer-open'(el){
@@ -1376,11 +1453,12 @@ const ACT={
   'sh-open'(){ui.share=shareLoad();if(!ui.share){renderAll();return}push({k:'share'});renderAll()},
   'sh-type'(el){ui.share.type=el.dataset.v;shareSave();renderLayer();afterRender()},
   'sh-drawer'(el){const a=ui.share.drawers,id=el.dataset.d;const i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);shareSave();el.setAttribute('aria-pressed',i<0)},
+  'sh-readall'(){shareReadAll(false)},
   async 'sh-unshot'(el){const id=el.dataset.id;const d=ui.share;d.photos=d.photos.filter(x=>x!==id);
     if(!d.editFid||!d.orig.includes(id))await photoDel(id);   // 고치기 중 원래 사진은 저장할 때 지움(취소하면 그대로)
     shareSave();renderLayer();afterRender()},
   async 'sh-read'(el){
-    try{const c=await photoToCanvas(el.dataset.id,2200);let mode='box';try{mode=localStorage.getItem('il-hl-mode')||'box'}catch(e){}
+    try{const c=await photoToCanvas(el.dataset.id,2200);const mode=hlMode();
       ui.hl={img:c,strokes:[],level:1,view:1,mode,target:'share'};push({k:'highlight'});ui.entered=false;renderAll()}catch(e){toast('스크린샷을 열지 못했어요')}
   },
   async 'sh-save'(){
@@ -1433,10 +1511,10 @@ const ACT={
   'ed-q'(el){const c=curChapter();if(!c)return;c.blocks.push({t:'q',fid:el.dataset.id});save();renderAll();toast('인용으로 넣었어요')},
   'ed-del'(el){const c=curChapter();c.blocks.splice(+el.dataset.i,1);save();renderAll()},
   'ed-up'(el){const c=curChapter();const i=+el.dataset.i;[c.blocks[i-1],c.blocks[i]]=[c.blocks[i],c.blocks[i-1]];save();renderAll()},
-  'hl-mode'(el){ui.hl.mode=el.dataset.v;try{localStorage.setItem('il-hl-mode',ui.hl.mode)}catch(e){}renderLayer();afterRender()},
+  'hl-mode'(el){const h=ui.hl;h.mode=el.dataset.v;try{localStorage.setItem('il-hl-mode2',h.mode)}catch(e){}if(h.mode==='line')hlSyncSel();else if(h.sel&&h.sel.length){h.strokes=[];h.sel=[]}renderLayer();afterRender()},
   'hl-w'(el){ui.hl.level=+el.dataset.v;document.querySelectorAll('[data-act="hl-w"]').forEach(b=>b.setAttribute('aria-pressed',b===el))},
-  'hl-undo'(){ui.hl.strokes.pop();hlDraw()},
-  'hl-clear'(){ui.hl.strokes=[];hlDraw()},
+  'hl-undo'(){const h=ui.hl;if(h.mode==='line'){h.sel.pop();hlSyncSel()}else h.strokes.pop();hlDraw()},
+  'hl-clear'(){const h=ui.hl;h.strokes=[];if(h.sel)h.sel=[];hlDraw()},
   'hl-read'(){hlRead()},
   'hl-stop'(){ocrStopped=true;ocrStop();hlStatus('');const g=$('#hl-go');if(g)g.disabled=false},
   'hl-manual'(){hlToManual('')},
@@ -1503,7 +1581,7 @@ document.addEventListener('change',async e=>{
   if(t.id==='sh-file'&&ui.share){await shareIntake({images:[...t.files]},ui.share);renderLayer();afterRender();return}
   const file=t.files&&t.files[0];if(!file)return;
   if(t.id==='snap-cam'||t.id==='snap-album'){
-    try{const c=await fileToCanvas(file,2200);let mode='box';try{mode=localStorage.getItem('il-hl-mode')||'box'}catch(e){}ui.hl={img:c,strokes:[],level:1,view:1,mode};ui.stack.pop();push({k:'highlight'});ui.entered=false;renderAll()}catch(err){toast('사진을 읽지 못했어요')}
+    try{const c=await fileToCanvas(file,2200);const mode=hlMode();ui.hl={img:c,strokes:[],level:1,view:1,mode};ui.stack.pop();push({k:'highlight'});ui.entered=false;renderAll()}catch(err){toast('사진을 읽지 못했어요')}
   }else if(t.id==='cap-photo'){
     try{ui.draft.photo=(await fileToCanvas(file,1200)).toDataURL('image/jpeg',0.8);if(ui.draft.type==='thought')ui.draft.type='scene'}catch(err){toast('사진을 읽지 못했어요')}
     renderLayer();afterRender();
@@ -1556,6 +1634,11 @@ document.addEventListener('change',()=>setTimeout(navSync,300));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkInbox()});
 window.__il={parseLink,parseClock,fmtT,shareIntake,checkInbox,linkLine,state:()=>S,ui,wrap,caption,sourceLine,resurface,photoGet,photoPut,pickHighlighted,ocrWorker,strokeMask,ocrCrop,hlRead,nav,appDepth};
+// 앱 아이콘 길게 누르기 바로가기(manifest shortcuts): ?go=photo 책 찍기, ?go=write 바로 쓰기
+{const go=new URLSearchParams(location.search).get('go');
+  if(go==='photo'||go==='write'){history.replaceState(null,'',location.pathname);ui.draft=newDraft();
+    if(go==='write'){ui.draft.manual=true;const lb=lastBook();if(lb){ui.draft.title=lb.book.title;ui.draft.author=lb.book.author||''}}
+    ui.stack=[{k:'capture'}]}}
 renderAll();
 checkInbox();
 })();
